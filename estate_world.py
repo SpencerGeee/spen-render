@@ -547,6 +547,10 @@ def ground_mat(name, rect, paintpx, mode):
         e = x.mix(1.0, tex(4, METRES[4]), (.2, .128, .088), "MULTIPLY"); e = x.mix(x.ramp(mid, .35, .7), e, x.mix(1.0, e, (1.45, 1.4, 1.3), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
         gr = x.mix(1.0, tex(5, METRES[5]), (.062, .086, .03), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), 1.5), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", small, .5), .7)))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .42, .62), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
     x.t.links.new(col, x.b.inputs["Base Color"]); x.b.inputs["Roughness"].default_value = rough; return m
+LC_, LS_ = math.cos(LEAN), math.sin(LEAN)
+def along(rect):
+    """The same field turned to run with the roads. Kerbs then follow the pixels of the map and do not break into steps."""
+    x, z, w, d = rect; cx, cz = x + w / 2, z + d / 2; return [round(cx * LC_ - cz * LS_ - w / 2, 3), round(cx * LS_ + cz * LC_ - d / 2, 3), w, d]
 def ground(rect, px, detail):
     """Strips along the roads, leaving out plot 15."""
     pl = paint(rect, px, detail); gm, rm = ground_mat("gr", rect, pl, "earth"), ground_mat("rd", rect, pl, "road"); v, f_, mi = [], [], []; pave = MATS[2]
@@ -564,6 +568,7 @@ def ground(rect, px, detail):
                 q = sorted([(y(o0), h0), (y(o1), h1)]); strip(lo, hi, q[0][0], q[1][0], q[0][1], q[1][1], mm)
     me = bpy.data.meshes.new("ground"); me.from_pydata([(x, -z, y) for x, z, y in v], [], f_); [me.materials.append(m) for m in (gm, rm, pave)]; me.polygons.foreach_set("material_index", mi); X, Z, W_, D_ = rect
     a = me.uv_layers.new(name="plan"); idx = [l.vertex_index for l in me.loops]; uv = [((v[i][0] - X) / W_, 1 - (v[i][1] - Z) / D_) for i in idx]; a.data.foreach_set("uv", np.asarray(uv, "f").ravel()); b = me.uv_layers.new(name="tile"); b.data.foreach_set("uv", np.asarray([(v[i][0] / 2.6, v[i][1] / 2.6) for i in idx], "f").ravel()); c = me.color_attributes.new("tint", "FLOAT_COLOR", "POINT"); c.data.foreach_set("color", np.asarray([(.36, .35, .33, 1)] * len(v), "f").ravel()); me.update()
+    x0, z0, w_, d_ = along(rect); k = me.uv_layers.new(name="along"); k.data.foreach_set("uv", np.asarray([((v[i][0] * LC_ - v[i][1] * LS_ - x0) / w_, 1 - (v[i][0] * LS_ + v[i][1] * LC_ - z0) / d_) for i in idx], "f").ravel())
     o = bpy.data.objects.new("ground", me); sc.collection.objects.link(o); return o, v, f_
 
 # Plot 15's own ground: a grid whose lines follow the trenches, so the digging has clean sides.
@@ -663,7 +668,7 @@ def export():
     bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in obs]
     bpy.ops.export_scene.gltf(filepath=str(OUT / "estate_raw.glb"), use_selection=True, export_attributes=True, export_normals=False, export_materials="NONE", export_vertex_color="NONE")
     for w in WALLSET: w["r"] = [rects[c] for c in w["c"]]; del w["c"]
-    json.dump(dict(range=RANGE, near=NEAR, far=FAR, metres=METRES, rough=ROUGH, walls=WALLSET, trees=TREES, cars=CARS, car15=CAR15, lamps=LAMPS, town=[[i, round(x, 2), round(z, 2), round(a, 3)] for i, x, z, a in SPOT], pools=[[round(p.x, 2), round(p.y, 2), round(p.z, 2), w, d] for p, w, d in PONDS], plot15=dict(m=[round(v, 5) for c in m15.transposed() for v in c], w=round(pw, 3), d=round(pd, 3))), open(OUT / "estate.json", "w"), separators=(",", ":"))
+    json.dump(dict(range=RANGE, near=along(NEAR), far=FAR, metres=METRES, rough=ROUGH, walls=WALLSET, trees=TREES, cars=CARS, car15=CAR15, lamps=LAMPS, town=[[i, round(x, 2), round(z, 2), round(a, 3)] for i, x, z, a in SPOT], pools=[[round(p.x, 2), round(p.y, 2), round(p.z, 2), w, d] for p, w, d in PONDS], plot15=dict(m=[round(v, 5) for c in m15.transposed() for v in c], w=round(pw, 3), d=round(pd, 3))), open(OUT / "estate.json", "w"), separators=(",", ":"))
     # Relief for the page: each surface with its slow changes of tone taken out, stacked in one picture.
     N_ = 512; st = []
     for a in DET: g = Image.fromarray(np.clip(a.mean(-1) * 100, 0, 255).astype("u1")).resize((N_, N_), 1); x = np.asarray(g).astype("f"); w = np.asarray(Image.fromarray(np.tile(x, (3, 3)).astype("u1")).filter(ImageFilter.GaussianBlur(26))).astype("f")[N_:2 * N_, N_:2 * N_]; st.append(np.clip(x / np.maximum(w, 1) * 128, 0, 255))
@@ -674,7 +679,7 @@ SHOTS = [((-31, 45, 74), (2, 0, -3), 0), ((-15, 42, 46), (6, 0, 1), 0), ((-22, 3
 J, S, PX = A_.job, A_.spp, A_.px
 if J == "geo": export()
 elif J in ("ground", "far"):
-    r_ = NEAR if J == "ground" else FAR; *_, E, _t = scene(0, gmap="near" if J == "ground" else "far"); save(arr(bake(E, "plan", PX, int(PX * r_[3] / r_[2]), S, J)), J)
+    r_ = NEAR if J == "ground" else FAR; *_, E, _t = scene(0, gmap="near" if J == "ground" else "far"); save(arr(bake(E, "along" if J == "ground" else "plan", PX, int(PX * r_[3] / r_[2]), S, J)), J)
 elif J == "homes": uv, _ = pack(near.F, ATL["homes"]); H, *_ = scene(0, uv); save(arr(bake(H, "macro", PX, PX, S, J)), J)
 elif J == "town":
     uv, _ = pack(town.F, ATL["town"]); daylight(); plants(); ground(FAR, 1024, False); im = 0
