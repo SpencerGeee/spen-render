@@ -1,0 +1,2 @@
+station.glb: made by script for this work, CC0 1.0.
+sky-day.webp: from "kloofendal_48d_partly_cloudy_puresky" by Poly Haven, CC0 1.0.
