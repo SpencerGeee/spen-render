@@ -19,14 +19,14 @@ srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, Non
 if what == "mats":
     # Same order as the numbers in guard_kit.py. Every colour picture is evened out to middle grey, so the tint on the shape decides the colour.
     L = ["painted_plaster_wall", "worn_plaster_wall", "concrete_wall_006", "clean_asphalt", "concrete_pavers_02", "concrete_pavement_02", "forrest_ground_01", "corrugated_iron_02", "concrete_floor_worn_001", "painted_metal_shutter", "clay_roof_tiles_02", "gravel_floor", "brown_planks_03"]
-    N = 512; col, nr = [], []
+    N = int(sys.argv[2]) if len(sys.argv) > 2 else 512; col, nr = [], []
     for i in L:
         f = files(i); keys = {k.lower(): k for k in f}; pick = lambda *n: next(f[keys[k]]["1k"]["jpg"]["url"] for k in n if k in keys and "1k" in f[keys[k]])
         c = lin(np.asarray(Image.open(get(pick("diffuse", "diff", "color"), i + "_c.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), float) / 255)
         F = np.fft.fft2(c, axes=(0, 1)); q = np.fft.fftfreq(N) * N; low = np.real(np.fft.ifft2(F * np.exp(-(q[:, None] ** 2 + q[None] ** 2) / 4.5)[..., None], axes=(0, 1)))
         g = c / (np.clip(low, .01, None) * .6 + c.mean((0, 1)) * .4); g = g / g.mean((0, 1)); y = g.mean(-1, keepdims=True); g = y + (g - y) * .45; col.append(np.clip(srgb(np.clip(g * .215, 0, 1)), 0, 1)); n = np.asarray(Image.open(get(pick("nor_gl"), i + "_n.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), float) / 255
         r = np.asarray(Image.open(get(pick("rough"), i + "_r.jpg")).convert("L").resize((N, N), Image.LANCZOS), float) / 255 if "rough" in keys else np.full((N, N), .7); nr.append(np.dstack([n[..., 0], n[..., 1], r])); print(i, "contrast", g.std().round(3), "rough", r.mean().round(2))
-    for a, nme, q in ((col, "mat-c", 80), (nr, "mat-n", 78)): im = Image.fromarray((np.concatenate(a) * 255 + .5).astype("uint8")); im.save(O / f"{nme}.webp", quality=q, method=6); im.resize((256, 256 * len(L)), Image.LANCZOS).save(O / f"{nme}-s.webp", quality=q, method=6)
+    for a, nme, q in ((col, "mat-c", 80 if N < 600 else 72), (nr, "mat-n", 78 if N < 600 else 66)): im = Image.fromarray((np.concatenate(a) * 255 + .5).astype("uint8")); im.save(O / f"{nme}.webp", quality=q, method=6); im.resize((256, 256 * len(L)), Image.LANCZOS).save(O / f"{nme}-s.webp", quality=q, method=6)
 if what == "skies":
     import bpy
     out = []
