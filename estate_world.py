@@ -458,8 +458,9 @@ def tile_uv(w, layer):
 def B(p): return (p.x, -p.z, p.y)
 sc = reset(); sc.view_settings.look = "AgX - Medium High Contrast"
 MATS = []
-def bimg(arr, name, data=False):
-    im = bpy.data.images.new(name, arr.shape[1], arr.shape[0], float_buffer=True); px = np.ones((*arr.shape[:2], 4), "f"); px[..., :arr.shape[2]] = arr; im.pixels.foreach_set(px[::-1].ravel()); im.colorspace_settings.name = "Non-Color"; im.pack(); return im
+TMP = ROOT / "cache" / "tmp"; TMP.mkdir(parents=True, exist_ok=True)
+def bimg(a, name):
+    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("u1")).save(TMP / f"{name}.png"); im = bpy.data.images.load(str(TMP / f"{name}.png")); im.colorspace_settings.name = "Non-Color"; return im
 class N:
     """A short way to wire shader nodes."""
     def __init__(k, m): m.use_nodes = True; k.t = m.node_tree; k.b = k.t.nodes["Principled BSDF"]
@@ -485,7 +486,7 @@ def surface(i, name):
     g = x.t.nodes.new("ShaderNodeNewGeometry"); P = g.outputs["Position"]; z = x.t.nodes.new("ShaderNodeSeparateXYZ"); x.t.links.new(P, z.inputs[0]); H = z.outputs[2]
     big = x.noise(.55, 5, P); fine = x.noise(5, 5, P)
     if i in (0, 1, 2, 9):  # Red dust thrown up from the ground, rain streaks from above, uneven paint.
-        lift = x.math("ADD", H, x.math("MULTIPLY", big, -.9)); dust = x.math("SUBTRACT", 1.0, x.ramp(lift, -.1, .75)); col = x.mix(x.math("MULTIPLY", dust, .62), col, (.3, .13, .07))
+        lift = x.math("ADD", H, x.math("MULTIPLY", big, -.9)); dust = x.math("SUBTRACT", 1.0, x.ramp(lift, -.1, .75)); col = x.mix(x.math("MULTIPLY", dust, (.6, .5, .12, 0, 0, 0, 0, 0, 0, .1)[i]), col, (.3, .13, .07))
         mp = x.new("Mapping"); x.t.links.new(P, mp.inputs[0]); mp.inputs["Scale"].default_value = (3.2, 3.2, .16); st = x.ramp(x.noise(1.4, 6, mp.outputs[0], .65), .52, .78); col = x.mix(x.math("MULTIPLY", st, .3 if i == 0 else .42), col, (.13, .115, .09)); col = x.mix(.5, col, x.mix(1.0, col, x.mix(big, (.72, .7, .68), (1.2, 1.2, 1.2)), "MULTIPLY"))
     if i in (6, 7, 8): st = x.ramp(x.noise(.9, 7, P, .65), .45, .75); col = x.mix(x.math("MULTIPLY", st, .5), col, (.1, .06, .04)); col = x.mix(.6, col, x.mix(1.0, col, x.mix(fine, (.6, .6, .6), (1.35, 1.32, 1.3)), "MULTIPLY"))
     if i == 4: col = x.mix(.7, col, x.mix(1.0, col, x.mix(big, (.55, .5, .5), (1.4, 1.4, 1.35)), "MULTIPLY"))
@@ -615,8 +616,8 @@ def plants(show15=False, hi=True):
         o = bpy.data.objects.new("plant", PLANTS[t["k"]]); o.location = (t["p"][0], -t["p"][2], t["p"][1]); o.rotation_euler = (0, 0, t["a"]); o.scale = (t["s"],) * 3; sc.collection.objects.link(o)
 def daylight():
     """The sun has just gone: a wide warm glow low in the west, blue overhead."""
-    b = sky("qwantani_dusk_2_puresky", "4k", .95, 200, (.62, .78, 1.3)); d = bpy.data.lights.new("sun", "SUN"); d.energy = .85; d.angle = R(16); d.color = (1, .5, .25); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-62, -26, 24), (0, 0, 0))
-    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 420; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
+    b = sky("qwantani_dusk_2_puresky", "4k", 1.9, 200, (.72, .84, 1.2)); d = bpy.data.lights.new("sun", "SUN"); d.energy = 2.1; d.angle = R(16); d.color = (1, .5, .25); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-62, -26, 24), (0, 0, 0))
+    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 520; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
 def visible(b): return [i for i, q in enumerate(p15.F) if q[3][0] <= b < q[3][2]]
 def town_objs(uvs=None):
     obs = [(build(f"town{i}", town.F[a:b], uvs[a:b] if uvs else None), lights(f"tl{i}", town.glass[c:d], [])) for i, (a, b, c, d) in enumerate(TOWN)]; used = set()
