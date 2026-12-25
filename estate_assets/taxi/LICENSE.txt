@@ -1,0 +1,4 @@
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Based on:
+- "Toyota Corolla (KE80)" by PHAC (https://sketchfab.com/3d-models/toyota-corolla-ke80-2b30faa611e64177a94a69098d27d1fb), CC BY 4.0
+Changes: cleaned, thinned out, turned to face +X, new materials, baked shading.

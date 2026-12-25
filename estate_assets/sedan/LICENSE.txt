@@ -1,0 +1,4 @@
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Based on:
+- "Nissan Sentra B17" by Davidson (https://sketchfab.com/3d-models/nissan-sentra-b17-4e261bd2d93a438ebdabf8cc6b41cf58), CC BY 4.0
+Changes: cleaned, thinned out, turned to face +X, new materials, baked shading.

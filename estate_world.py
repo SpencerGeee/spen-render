@@ -425,7 +425,7 @@ def pack(F, px):
         ch.setdefault(c or i, []).append((i, uv, dens))
     keys = list(ch); size = np.array([(max(u[0] for _, uv, _ in ch[c] for u in uv), max(u[1] for _, uv, _ in ch[c] for u in uv)) for c in keys]); dn = np.array([ch[c][0][2] for c in keys])
     def go(den):
-        wh = np.maximum(1.5, size * (den * dn)[:, None]); rot = wh[:, 1] > wh[:, 0]; wh2 = np.where(rot[:, None], wh[:, ::-1], wh); box_ = np.ceil(wh2) + 4; o = np.argsort(-box_[:, 1]); x = y = h = 0; pos = np.zeros((len(keys), 2))
+        wh = np.maximum(1.5, size * (den * dn)[:, None]); rot = wh[:, 1] > wh[:, 0]; wh2 = np.where(rot[:, None], wh[:, ::-1], wh); box_ = np.ceil(np.round(wh2, 2)) + 4; o = np.argsort(-box_[:, 1], kind="stable")  # stable: machines with other processors must lay the same map; x = y = h = 0; pos = np.zeros((len(keys), 2))
         for i in o:
             bw, bh = box_[i]
             if bw > px: return None
