@@ -529,7 +529,7 @@ def paint(rect, px, detail):
     """Red = grass, green = white lime, blue = worn or wheel-marked."""
     X, Z, W_, D_ = rect; S_ = px / W_; H = int(px * D_ / W_); im = Image.new("RGB", (px, H), (120, 0, 0)); g, lime, worn = [Image.new("L", (px, H), c) for c in (150, 0, 0)]; q = lambda p: ((p[0] - X) * S_, (p[1] - Z) * S_); dg, dl, dw = map(ImageDraw.Draw, (g, lime, worn))
     if detail:
-        for p in PLOTS.values(): dg.polygon([q(c) for c in p["c"]], dict(S=235, A=112, H=205, U=30, R=52)[p["st"]])
+        for p in PLOTS.values(): dg.polygon([q(c) for c in p["c"]], dict(S=235, A=140, H=205, U=45, R=70)[p["st"]])
         for a, b in ROADS:
             for y in (a - 5, b + 5): dg.line([q(on_road(-900, y)), q(on_road(2800, y))], 40, int(.8 * S_))
             y = (a + b) / 2
@@ -561,8 +561,8 @@ def ground_mat(name, rect, paintpx, mode):
     if mode == "road":
         a = x.mix(1.0, tex(3, METRES[3]), (.062, .062, .066), "MULTIPLY"); a = x.mix(x.ramp(big, .42, .62), a, x.mix(1.0, a, (.62, .62, .66), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", Wo, .55), a, x.mix(1.0, a, (.6, .6, .62), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", x.ramp(mid, .55, .75), .5), a, (.16, .085, .055)); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .3, .55)), a, (.55, .54, .5)); rough = .6
     else:
-        e = x.mix(1.0, tex(4, METRES[4]), (.23, .135, .082), "MULTIPLY"); e = x.mix(x.ramp(small, .35, .7), e, x.mix(1.0, e, (1.3, 1.27, 1.2), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
-        gr = x.mix(1.0, tex(5, METRES[5]), (.062, .086, .03), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); tuft = x.noise(19, 5, P, .7); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), .55), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), .7), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", small, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", tuft, .5), 1.5))))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .46, .6), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
+        e = x.mix(1.0, tex(4, METRES[4]), (.2, .14, .1), "MULTIPLY"); e = x.mix(x.ramp(small, .35, .7), e, x.mix(1.0, e, (1.3, 1.27, 1.2), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .95), e, x.mix(1.0, e, (.42, .4, .4), "MULTIPLY"))
+        gr = x.mix(1.0, tex(5, METRES[5]), (.075, .09, .032), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); tuft = x.noise(19, 5, P, .7); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), .55), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), .7), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", small, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", tuft, .5), 1.5))))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .46, .6), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
     x.t.links.new(col, x.b.inputs["Base Color"]); x.b.inputs["Roughness"].default_value = rough; return m
 LC_, LS_ = math.cos(LEAN), math.sin(LEAN)
 def along(rect):
@@ -606,7 +606,7 @@ def g15(depth):
             P.append((X, z)); dig.append(max(-1, -.72 * trench + h) if t < .95 else 0)
     nx = len(xs); F = [(j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1) for j in range(len(zs) - 1) for i in range(nx - 1)]; W3 = [m15 @ V3((x, G0 + d_ * depth, z)) for (x, z), d_ in zip(P, dig)]; uv = [(x / pw + .5, z / pd + .5) for x, z in P]; return W3, F, uv, dig
 def ground15(depth, stage):
-    W3, F, uv, dig = g15(depth); px = 1024; g_, li, wo = [Image.new("L", (px, px), c) for c in (100, 0, 0)]; dg, dl, dw = map(ImageDraw.Draw, (g_, li, wo)); q = lambda x, z: ((x / pw + .5) * px, (z / pd + .5) * px); S_ = px / pw
+    W3, F, uv, dig = g15(depth); px = 1024; g_, li, wo = [Image.new("L", (px, px), c) for c in (135, 0, 0)]; dg, dl, dw = map(ImageDraw.Draw, (g_, li, wo)); q = lambda x, z: ((x / pw + .5) * px, (z / pd + .5) * px); S_ = px / pw
     if stage == 0:
         for o in (-.75, .75): dw.line([q(1 + o, 8), q(.4 + o, 3), q(1.5 + o, -2), q(3 + o, -8)], 130, int(.3 * S_), "curve")
     else: dg.rectangle([*q(-W / 2 - 1.6, -.6 - D / 2 - 1.4), *q(W / 2 + 1.6, pd / 2)], 0); dg.line([q(-6, 5), q(6, 5)], 0, int(4 * S_)); [dw.line([q(2.6 + o, 9), q(2.2 + o, 6), q(3 + o, 4)], 220, int(.34 * S_), "curve") for o in (-.8, -.6, .8, .6)]; dw.ellipse([*q(-6, 3), *q(-3, 6)], 170)
@@ -643,7 +643,7 @@ def daylight():
         w = sc.world or bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; [setattr(q.inputs[1], "default_value", 0) for q in w.node_tree.nodes if q.type == "BACKGROUND"]
         for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 1500; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
         return
-    sky("qwantani_dusk_2_puresky", "4k", .5, 238, (.8, .9, 1.12)); d = bpy.data.lights.new("sun", "SUN"); d.energy = 2.3; d.angle = R(4); d.color = (1, .6, .33); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-60, 16, 24), (0, 0, 0))
+    sky("qwantani_dusk_2_puresky", "4k", .4, 238, (.74, .88, 1.16)); d = bpy.data.lights.new("sun", "SUN"); d.energy = 4.6; d.angle = R(2.5); d.color = (1, .6, .33); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-60, 16, 24), (0, 0, 0))
 def visible(b): return [i for i, q in enumerate(p15.F) if q[3][0] <= b < q[3][2]]
 def town_objs(uvs=None):
     obs = [(build(f"town{i}", town.F[a:b], uvs[a:b] if uvs else None), lights(f"tl{i}", town.glass[c:d], [])) for i, (a, b, c, d) in enumerate(TOWN)]; used = set()

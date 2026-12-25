@@ -89,7 +89,7 @@ def atlas():
     k.done("banana")
     k = Leaves()
     for _ in range(420):
-        x = U(.12, 1.88); h = U(.35, .93) * (1 - .35 * abs(x - 1)); d = V(U(-.3, .3), 1, U(-.05, .05)); k.leaf(V(x, .01, U(0, .1)), d, h, U(.012, .02), (.09, .13, .03) if q.random() > .3 else (.2, .16, .06), 0, .3, None)
+        x = U(.12, 1.88); h = U(.35, .93) * (1 - .35 * abs(x - 1)); d = V(U(-.3, .3), 1, U(-.05, .05)); k.leaf(V(x, .01, U(0, .1)), d, h, U(.012, .02), (.13, .17, .045) if q.random() > .45 else (.3, .24, .1), 0, .3, None)
     k.done("grass")
     for name, tex, tint in (("palmbark", "palm_tree_bark", (.85, .8, .75)), ("bark", "bark_brown_02", (.8, .75, .7))):
         x, y_, z = [a * S for a in C[name]]; o = mesh(name, [(x, y_, 0), (x + z, y_, 0), (x + z, y_ + z, 0), (x, y_ + z, 0)], [(0, 1, 2, 3)], flat(tex, tint), 0); u = o.data.uv_layers.new(name="UVMap")
@@ -200,7 +200,7 @@ def banana(name, hi):
     return k.done(name)
 def grass(name, n):
     q.seed(9); k = Plant(); x, y, w, h = C["grass"]
-    for i in range(n): a = i * math.pi / n + .3; d = V(math.cos(a), math.sin(a)); f = V(-d.y, d.x) * .08; k.card([[-d * .45 , d * .45], [-d * .45 + V(0, 0, .42) + f, d * .45 + V(0, 0, .42) + f]], [[(x + .004, y + .003), (x + w - .004, y + .003)], [(x + .004, y + h - .004), (x + w - .004, y + h - .004)]], [[V(0, 0, 1)] * 2] * 2, [[.5] * 2, [1] * 2], [[(0, 0)] * 2, [(.06, i)] * 2])
+    for i in range(n): a = i * math.pi / n + .3; d = V(math.cos(a), math.sin(a)); f = V(-d.y, d.x) * U(-.2, .2); g = V(-d.y, d.x) * U(-.16, .16); h_ = U(.26, .4); k.card([[-d * .36 + g, d * .36 + g], [-d * .42 + g + V(0, 0, h_) + f, d * .42 + g + V(0, 0, h_) + f]], [[(x + .004, y + .003), (x + w - .004, y + .003)], [(x + .004, y + h - .004), (x + w - .004, y + h - .004)]], [[V(0, 0, 1)] * 2] * 2, [[.5] * 2, [1] * 2], [[(0, 0)] * 2, [(.06, i)] * 2])
     return k.done(name)
 
 atlas()
@@ -209,7 +209,7 @@ obs = []
 for hi, e in ((True, ""), (False, "_far")):
     obs += [palm("palm_a" + e, hi, 1), palm("palm_b" + e, hi, 2, 5.6, .5), palm("palm_c" + e, hi, 3, 8.6, 1.9), shade("mango_a" + e, hi, 11), shade("mango_b" + e, hi, 12, 5.4, 2.7), ashoka("ashoka" + e, hi), banana("banana" + e, hi)]
     obs += [bush("shrub" + e, 60 if hi else 22, [C["small"]], .5 if hi else .75, dome(.55, .75)), bush("ixora" + e, 52 if hi else 20, [C["ixora"]], .45 if hi else .7, dome(.45, .6)), bush("hedge" + e, 64 if hi else 20, [C["hedge"]], .34 if hi else .6, block(1, .5, .85))]
-obs += [grass("grass", 4), grass("grass_far", 2)]
+obs += [grass("grass", 6), grass("grass_far", 3)]
 bpy.ops.object.select_all(action="DESELECT")
 for o in obs: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(OUT / "plants_raw.glb"), use_selection=True, export_attributes=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_image_format="AUTO")
