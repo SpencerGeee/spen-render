@@ -52,26 +52,26 @@ def twig(cell, col, L, w, whorls, per, spread=1.15, droop=0, bloom=None):
             e = p + d * step; k.stem(p, e, r, r * .8, WOOD); r *= .8; p = e; d = turned(d, U(-.22, .22)); tips.append((p, d))
     grow(o, V(0, 1), 9, sz * .095, .012); main = list(tips)
     for i, (p, d) in enumerate(main[:-1]):
-        for sg in (-1, 1): grow(p, turned(d, sg * U(.6, 1.15)), max(1, int((5 - abs(i - 3)) * U(.7, 1.1))), sz * .078, .007)
-    q.shuffle(tips)
-    for p, d in (tips * 3)[:whorls]:
+        for sg in (-1, 1): grow(p, turned(d, sg * U(.6, 1.15)), max(1, int((6.2 - abs(i - 3)) * U(.7, 1.1))), sz * .078, .007)
+    q.shuffle(tips); tips = [(V(min(x0 + sz * .93, max(x0 + sz * .07, p.x + U(-.05, .05))), min(y0 + sz * .95, p.y + U(-.03, .05)), 0), d) for p, d in tips]
+    for p, d in (tips * 6)[:whorls]:
         z = U(0, .16); a0 = U(0, 6.3)
         for i in range(per):
             a = (i / per - .5) * 2 * math.pi * .72 * spread + U(-.3, .3); dd = turned(d, a) + V(0, -droop, U(-.35, .5)); LL = L * U(.7, 1.15); t = p + V(0, 0, z) + dd.normalized() * LL
             if not (x0 + m < t.x < x0 + sz - m and y0 + m * .5 < t.y < y0 + sz - m): continue
             k.leaf(p + V(0, 0, z + U(0, .05)), dd, LL, w * U(.8, 1.2), col, U(0, .4), U(.1, .5))
-        if bloom and q.random() < .5:
-            for _ in range(26):
-                b = p + V(U(-.06, .06), U(-.06, .06), .2 + U(0, .05))
-                if x0 + m < b.x < x0 + sz - m and y0 + m < b.y < y0 + sz - m: k.leaf(b, V(U(-1, 1), U(-1, 1), .5), .035, .025, bloom, 0, .1)
+        if bloom and q.random() < .22:
+            for _ in range(22):
+                b = p + V(U(-.04, .04), U(-.04, .04), .2 + U(0, .05))
+                if x0 + m < b.x < x0 + sz - m and y0 + m < b.y < y0 + sz - m: k.leaf(b, V(U(-1, 1), U(-1, 1), .5), .022, .017, bloom, 0, .1)
     return k.done("twig")
 
 # Cells: x, y, size (fractions of the atlas).
 C = dict(frond=(0, .75, 1, .25), mango0=(0, .5, .25), mango1=(.25, .5, .25), ashoka=(.5, .5, .25), small=(.75, .5, .25), hedge=(0, .25, .25), ixora=(.25, .25, .25), banana=(.5, .25, .5, .25), grass=(0, 0, .5, .25), palmbark=(.5, 0, .25), bark=(.75, 0, .25))
 def atlas():
     G = (.045, .1, .022)
-    twig(C["mango0"], (.035, .085, .02), .25, .058, 40, 8); twig(C["mango1"], (.05, .1, .02), .24, .055, 36, 7); twig(C["ashoka"], (.04, .11, .022), .27, .042, 46, 7, .8, .5)
-    twig(C["small"], (.05, .12, .025), .1, .05, 110, 6); twig(C["hedge"], (.045, .13, .02), .085, .048, 170, 6); twig(C["ixora"], (.035, .1, .025), .13, .06, 80, 6, bloom=(.75, .2, .02))
+    twig(C["mango0"], (.035, .085, .02), .125, .036, 78, 6); twig(C["mango1"], (.05, .1, .02), .115, .034, 66, 6); twig(C["ashoka"], (.04, .11, .022), .15, .026, 92, 6, .8, .5)
+    twig(C["small"], (.05, .12, .025), .062, .03, 170, 6); twig(C["hedge"], (.045, .13, .02), .06, .032, 230, 6); twig(C["ixora"], (.035, .1, .025), .085, .036, 120, 6, bloom=(.75, .2, .02))
     # A coconut frond: a long rib and about 110 leaflets a side.
     k = Leaves(); y = .875 * S; N = 105
     pt = lambda t: V(.02 + 3.95 * t, y, .02)
@@ -137,7 +137,7 @@ def crown(k, cards, cell, size, spread_n=.75, down=0):
     for p, out, ao, w in cards:
         x, y, z = q.choice(cell)[:3]; sz = size * U(.75, 1.25); o = (out + V(U(-.6, .6), U(-.6, .6), U(-.3, .7) - down)).normalized(); sd = o.cross(V(U(-1, 1), U(-1, 1), U(-1, 1))).normalized(); nn = sd.cross(o); ph = U(0, 6.28); bend = U(.05, .25) * sz; fl = q.random() > .5
         base = p - o * sz * .45; pts = [[base - sd * sz / 2, base + sd * sz / 2], [base + o * sz * .55 - sd * sz / 2 + nn * bend * .3, base + o * sz * .55 + sd * sz / 2 + nn * bend * .3], [base + o * sz - sd * sz / 2 - nn * bend, base + o * sz + sd * sz / 2 - nn * bend]]
-        N_ = (out.normalized() * spread_n + V(0, 0, .35) + nn * .3 * (1 if nn.dot(out) > 0 else -1)).normalized(); us = (x + .004, x + z - .004); us = us[::-1] if fl else us
+        N_ = (out.normalized() * spread_n + V(0, 0, .35) + nn * .1 * (1 if nn.dot(out) > 0 else -1)).normalized(); us = (x + .004, x + z - .004); us = us[::-1] if fl else us
         k.card(pts, [[(us[0], y + z * t), (us[1], y + z * t)] for t in (.004, .55, .996)], [[N_, N_]] * 3, [[ao * .8] * 2, [ao] * 2, [min(1, ao * 1.12)] * 2], [[(w * .6, ph)] * 2, [(w, ph)] * 2, [(w * 1.7, ph)] * 2])
 
 def limb(k, a, b, r0, r1, hi, ao=.6, wob=.12, top=1.0):
@@ -147,15 +147,15 @@ def shade(name, hi, seed, H=6.4, R_=3.4):
     q.seed(seed); k = Plant(); fork = V(U(-.2, .2), U(-.2, .2), H * .3); limb(k, V(0, 0, -.1), fork, .24, .17, hi, .75, .05); blobs = []
     for i in range(7):
         a = i / 6 * 6.28 + U(-.3, .3); c = V(math.cos(a) * R_ * U(.42, .62), math.sin(a) * R_ * U(.42, .62), H * U(.56, .72)) if i < 6 else V(0, 0, H * .82); limb(k, fork, c, .11, .035, hi); blobs.append((c, R_ * U(.42, .56)))
-    n, cards = (430 if hi else 105), []
+    n, cards = (520 if hi else 135), []
     while len(cards) < n:
         c, r = q.choice(blobs); d = V(q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1)).normalized(); f = U(.45, 1) ** .4; p = c + V(d.x, d.y, d.z * .78) * r * f
         if p.z < H * .33: continue
         inside = max(0, max(1 - ((p - c2).length / (r2 * 1.05)) for c2, r2 in blobs)); cards.append((p, d, max(.3, (.42 + .58 * (p.z - H * .35) / (H * .6)) * (1 - .8 * inside)), .05 + .05 * f))
-    crown(k, cards, [C["mango0"], C["mango1"]], 1.15 if hi else 2.1); return k.done(name)
+    crown(k, cards, [C["mango0"], C["mango1"]], 1.0 if hi else 1.75); return k.done(name)
 
 def ashoka(name, hi):
-    q.seed(5); k = Plant(); H = 7; limb(k, V(0, 0, -.1), V(0, 0, H * .95), .12, .02, hi, .5, .01); cards = []; n = 210 if hi else 56
+    q.seed(5); k = Plant(); H = 7; limb(k, V(0, 0, -.1), V(0, 0, H * .95), .12, .02, hi, .5, .01); cards = []; n = 240 if hi else 64
     for i in range(n): t = (i + U(0, 1)) / n; z = .7 + (H - .7) * t; r = (.95 * (1 - t) ** .75 + .12) * U(.55, 1); a = i * 2.4 + U(-.4, .4); d = V(math.cos(a), math.sin(a), -.15); cards.append((V(d.x * r, d.y * r, z), d, min(1, .45 + .35 * t + .3 * r), .03 + .07 * t))
     crown(k, cards, [C["ashoka"]], .85 if hi else 1.6, 1, .9); return k.done(name)
 
@@ -208,7 +208,7 @@ MAT = bpy.data.materials.new("plants"); MAT.use_nodes = True; n, l = MAT.node_tr
 obs = []
 for hi, e in ((True, ""), (False, "_far")):
     obs += [palm("palm_a" + e, hi, 1), palm("palm_b" + e, hi, 2, 5.6, .5), palm("palm_c" + e, hi, 3, 8.6, 1.9), shade("mango_a" + e, hi, 11), shade("mango_b" + e, hi, 12, 5.4, 2.7), ashoka("ashoka" + e, hi), banana("banana" + e, hi)]
-    obs += [bush("shrub" + e, 46 if hi else 14, [C["small"]], .55 if hi else .85, dome(.55, .75)), bush("ixora" + e, 40 if hi else 13, [C["ixora"]], .5 if hi else .8, dome(.45, .6)), bush("hedge" + e, 64 if hi else 20, [C["hedge"]], .34 if hi else .6, block(1, .5, .85))]
+    obs += [bush("shrub" + e, 60 if hi else 22, [C["small"]], .5 if hi else .75, dome(.55, .75)), bush("ixora" + e, 52 if hi else 20, [C["ixora"]], .45 if hi else .7, dome(.45, .6)), bush("hedge" + e, 64 if hi else 20, [C["hedge"]], .34 if hi else .6, block(1, .5, .85))]
 obs += [grass("grass", 4), grass("grass_far", 2)]
 bpy.ops.object.select_all(action="DESELECT")
 for o in obs: o.select_set(True)
