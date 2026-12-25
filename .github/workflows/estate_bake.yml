@@ -1,0 +1,33 @@
+name: estate_bake
+on:
+  workflow_dispatch:
+    inputs:
+      script: { required: true, type: string }
+      jobs: { description: 'JSON list of argument strings, one machine each', default: '[""]', type: string }
+      note: { default: "", type: string }
+permissions: { contents: write }
+run-name: ${{ inputs.script }} ${{ inputs.note }}
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 6, matrix: { a: "${{ fromJSON(inputs.jobs) }}" } }
+    env: { SCRIPT: "${{ inputs.script }}", A: "${{ matrix.a }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with: { path: cache, key: "estate3d-${{ github.run_id }}-${{ strategy.job-index }}", restore-keys: "estate3d-" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libgl1 libegl1 libsm6 > /dev/null
+          pip install -q -r requirements.txt pillow numpy; mkdir -p out
+      - run: python "$SCRIPT.py" $A 2>&1 | grep -vE "^(Fra:|\s*$)" ; exit ${PIPESTATUS[0]}
+      - run: if [ -f "$SCRIPT.sh" ]; then sh "$SCRIPT.sh"; fi
+      - run: |
+          ls -la out; cd out && tar cf "../$GITHUB_RUN_ID-$PART.tar" * && cd ..
+          gh release create "$GITHUB_RUN_ID" --title "$SCRIPT" --notes "" --prerelease 2>/dev/null || true
+          for i in 1 2 3 4 5; do gh release upload "$GITHUB_RUN_ID" "$GITHUB_RUN_ID-$PART.tar" --clobber && exit 0; sleep 5; done; exit 1
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", PART: "${{ strategy.job-index }}" }
