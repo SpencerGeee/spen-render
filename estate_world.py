@@ -598,9 +598,9 @@ def bake(o, uv, w, h, spp, name, sel=None, into=None):
     """Light and colour together, for matt surfaces."""
     im = into or bpy.data.images.new(name, w, h, float_buffer=True); im.colorspace_settings.name = "Non-Color" if im.is_float else "sRGB"
     for m in {m for m in o.data.materials}:
-        t = m.node_tree.nodes.get("BAKE") or m.node_tree.nodes.new("ShaderNodeTexImage"); t.name = "BAKE"; t.image = im; m.node_tree.nodes.active = t; [setattr(n_, "select", n_ is t) for n_ in m.node_tree.nodes]
+        t = m.node_tree.nodes.get("BAKE") or m.node_tree.nodes.new("ShaderNodeTexImage"); t.name = "BAKE"; t.image = im; t.select = True; m.node_tree.nodes.active = t
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; o.data.uv_layers.active = o.data.uv_layers[uv]; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; bk = sc.render.bake; bk.use_pass_direct = bk.use_pass_indirect = bk.use_pass_color = True; bk.margin = 3; bk.use_clear = into is None
-    import time; t0 = time.time(); bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT", "COLOR"}, margin=3, use_clear=into is None); print("BAKE", name, w, h, spp, f"{time.time() - t0:.0f}s", flush=True); return im
+    import time; t0 = time.time(); bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT", "COLOR"}, margin=3, use_clear=into is None); print("BAKE", name, w, h, spp, f"{time.time() - t0:.0f}s", flush=True); assert arr(im).max() > 0, "baked nothing"; return im
 def arr(im): a = np.empty(len(im.pixels), "f"); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
 def enc(a): x = np.clip(a / RANGE, 0, 1); return (np.where(x < .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055) * 255 + .5).astype("u1")
 def save(a, name):
