@@ -1,0 +1,36 @@
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      scene: { required: true, type: string }
+      shot: { default: hero, type: string }
+      size: { default: 640x360, type: string }
+      spp: { default: "48", type: string }
+      frames: { description: 'JSON list, one machine per item, such as ["0,20","40,59"]', default: '["0"]', type: string }
+permissions: { contents: write }
+run-name: ${{ inputs.scene }} ${{ inputs.shot }} ${{ inputs.size }} ${{ inputs.spp }}
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { frames: "${{ fromJSON(inputs.frames) }}" } }
+    env: { SCENE: "${{ inputs.scene }}", SHOT: "${{ inputs.shot }}", SIZE: "${{ inputs.size }}", SPP: "${{ inputs.spp }}", FRAMES: "${{ matrix.frames }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - uses: actions/cache@v4
+        with: { path: cache, key: "assets-${{ inputs.scene }}-${{ github.run_id }}-${{ strategy.job-index }}", restore-keys: "assets-${{ inputs.scene }}-" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libgl1 libegl1 libsm6 > /dev/null
+          pip install -q -r requirements.txt
+          curl -sSL -o s.tgz https://github.com/wrong-nebula/sculta/releases/download/v0.5.0/sculta-linux-x86_64-musl.tar.gz
+          echo "376e6c287dc23b3622499f3f01a407b3445799592fa677d11553ae0c3d2674bc  s.tgz" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/sculta" && tar xzf s.tgz -C "$RUNNER_TEMP/sculta" && rm s.tgz
+          echo "SCULTA=$(find "$RUNNER_TEMP/sculta" -type f -name sculta | head -1)" >> "$GITHUB_ENV"
+      - run: python "$SCENE.py" --shot "$SHOT" --size "$SIZE" --spp "$SPP" --frames "$FRAMES" --out out 2>&1 | grep -vE "^(Fra:|\s*$)" ; exit ${PIPESTATUS[0]}
+      - run: |
+          cd out && tar cf "$GITHUB_RUN_ID-$PART.tar" *.png
+          gh release create "$GITHUB_RUN_ID" --title "$SCENE $SHOT $SIZE" --notes "" --prerelease 2>/dev/null || true
+          for i in 1 2 3 4 5; do gh release upload "$GITHUB_RUN_ID" "$GITHUB_RUN_ID-$PART.tar" --clobber && exit 0; sleep 5; done; exit 1
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", PART: "${{ strategy.job-index }}" }

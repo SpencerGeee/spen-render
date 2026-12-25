@@ -1,0 +1,7 @@
+out/
+cache/
+fonts/
+state.md
+*.env*
+.lock
+__pycache__/
