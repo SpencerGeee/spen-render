@@ -46,9 +46,15 @@ def bare(o):
         z = [(W @ v.co).z for q in isle for v in q.verts]; x = [(W @ v.co).x for q in isle for v in q.verts]; cap = min(z) > who.get("cap", 9) and max(x) - min(x) > .12; print("ISLE", len(isle), round(min(z), 3), round(max(z), 3), round(max(x) - min(x), 3), "cap" if cap else "")
         if not cap: off += isle
     bmesh.ops.delete(bm, geom=off, context="FACES"); bm.to_mesh(o.data); bm.free()
+def smooth_cap(o):
+    """The cap is made of few flat pieces: cut them finer and round them off."""
+    bm = bmesh.new(); bm.from_mesh(o.data); W = o.matrix_world; e = [e for e in bm.edges if min((W @ v.co).z for v in e.verts) > who["cap"] and any(part(o.material_slots[f.material_index].material) == "head" for f in e.link_faces)]; print("CAP EDGES", len(e)); bmesh.ops.subdivide_edges(bm, edges=e, cuts=2, smooth=1., use_grid_fill=True, use_smooth_even=True); bm.to_mesh(o.data); bm.free()
+    for p in o.data.polygons: p.use_smooth = True
+fine = who.get("fine", 1)
 for o in mesh:
     strip(o, lambda p: p in drop)
     if who.get("head"): bare(o)
+    if who.get("round"): smooth_cap(o)
 if who.get("head"):
     a2, m2 = avatar(who["head"]); h = "Bip01 Head"; d = arm.matrix_world @ arm.data.bones[h].head_local - a2.matrix_world @ a2.data.bones[h].head_local; print("HEAD MOVES", d[:])
     for o in m2:
@@ -69,16 +75,16 @@ def image(key, size, fix=None):
 for sl in mesh[0].material_slots:
     m = sl.material; p = part(m); key = m.name.split(".")[0].lower() + "_color"
     if key not in tex: print("NO TEXTURE", key); continue
-    size = 1024 if p in ("body", "head") else 512; m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); b, o = n.new("ShaderNodeBsdfPrincipled"), n.new("ShaderNodeOutputMaterial"); l.new(b.outputs[0], o.inputs[0]); m.name = p
+    size = int((1024 if p in ("body", "head") else 512) * (fine if p == "body" or fine < 1 else 1)); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); b, o = n.new("ShaderNodeBsdfPrincipled"), n.new("ShaderNodeOutputMaterial"); l.new(b.outputs[0], o.inputs[0]); m.name = p
     t = n.new("ShaderNodeTexImage"); t.image = image(key, size, skin if p in who.get("skin", ()) else None); l.new(t.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = {"head": .5, "body": .82, "equipment": .42}.get(p, .6); b.inputs["Metallic"].default_value = 0
     if p == "opacity": l.new(t.outputs[1], b.inputs["Alpha"])
     sk = key.replace("color", "specular")
-    if sk in tex:
+    if sk in tex and fine >= 1:
         sp = np.asarray(Image.open(grab(tex[sk])).convert("L").resize((size // 2,) * 2, Image.LANCZOS), float) / 255; lum = np.asarray(Image.open(grab(tex[key])).convert("L").resize((size // 2,) * 2, Image.LANCZOS), float) / 255; print("GLOSS", p, sp.mean().round(3)); ro = np.clip(({"head": .72, "body": .92}.get(p, .7)) - sp * .55, .3, 1)
         if p == "head": ro = np.where(lum < .16, np.maximum(ro, .8), ro)
         f = O / "tex" / f"{name}_{p}_gloss.png"; Image.fromarray(np.stack([ro * 0 + 255, ro * 255, ro * 0], -1).astype("uint8")).save(f); q, sep = n.new("ShaderNodeTexImage"), n.new("ShaderNodeSeparateColor"); q.image = bpy.data.images.load(str(f)); q.image.colorspace_settings.name = "Non-Color"; l.new(q.outputs[0], sep.inputs[0]); l.new(sep.outputs[1], b.inputs["Roughness"])
     nk = key.replace("color", "normal")
-    if nk in tex: q, nm = n.new("ShaderNodeTexImage"), n.new("ShaderNodeNormalMap"); q.image = image(nk, size // 2); q.image.colorspace_settings.name = "Non-Color"; l.new(q.outputs[0], nm.inputs["Color"]); l.new(nm.outputs[0], b.inputs["Normal"])
+    if nk in tex and fine >= 1: q, nm = n.new("ShaderNodeTexImage"), n.new("ShaderNodeNormalMap"); q.image = image(nk, 1024 if fine > 1 and p == "body" else size // 2); q.image.colorspace_settings.name = "Non-Color"; l.new(q.outputs[0], nm.inputs["Color"]); l.new(nm.outputs[0], b.inputs["Normal"])
 # Movements. The clips stand in another rest pose, so copy where each bone really points, and keep our own bone lengths.
 s = bpy.context.scene; s.render.fps = 30; arm.animation_data_create(); keep = []; order = [b.name for b in arm.data.bones]; R = {b.name: b.matrix_local.copy() for b in arm.data.bones}; up = {b.name: b.parent.name if b.parent else None for b in arm.data.bones}
 for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"
@@ -120,5 +126,5 @@ for a in keep:
 for o in list(bpy.data.objects):
     if o not in mesh and o is not arm: bpy.data.objects.remove(o)
 raw = O / f"{name}-raw.glb"; bpy.ops.export_scene.gltf(filepath=str(raw), export_format="GLB", export_animation_mode="NLA_TRACKS", export_image_format="WEBP", export_image_quality=82, export_yup=True, export_skins=True, export_morph=False, export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True)
-print(subprocess.run(["npx", "-y", "gltfpack@0.24", "-i", str(raw), "-o", str(O / f"{name}.glb"), "-cc", "-kn", "-km", "-af", "20", "-at", "14", "-ar", "12"], capture_output=True, text=True))
+print(subprocess.run(["npx", "-y", "gltfpack@0.24", "-i", str(raw), "-o", str(O / f"{name}.glb"), "-cc", "-kn", "-km", "-af", "20", "-at", "14", "-ar", "12"] + (["-si", str(who["thin"])] if "thin" in who else []), capture_output=True, text=True))
 print("SIZE", raw.stat().st_size, (O / f"{name}.glb").stat().st_size); raw.unlink()
