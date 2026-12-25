@@ -2,7 +2,7 @@
 Y is up. Boxes have rounded edges for free: the edge faces reuse the corner points of the flat faces, so light rolls over them."""
 import math
 import numpy as np
-PLA, WOR, CON, ASP, PAV, SLA, GRS, COR, BIT, MET, TIL, LAT, LAMP, PAINT, GLOSS, FAN = range(16)
+PLA, WOR, CON, ASP, PAV, SLA, GRS, COR, BIT, MET, TIL, LAT, LAMP, PAINT, GLOSS, FAN, WOOD = range(17)
 TAU = math.pi * 2
 class Kit:
     def __init__(s, seed=3):

@@ -18,7 +18,7 @@ lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - .055)
 if what == "mats":
     # Same order as the numbers in guard_kit.py. Every colour picture is evened out to middle grey, so the tint on the shape decides the colour.
-    L = ["painted_plaster_wall", "worn_plaster_wall", "concrete_wall_006", "clean_asphalt", "concrete_pavers_02", "concrete_pavement_02", "forrest_ground_01", "corrugated_iron_02", "concrete_floor_worn_001", "painted_metal_shutter", "clay_roof_tiles_02", "gravel_floor"]
+    L = ["painted_plaster_wall", "worn_plaster_wall", "concrete_wall_006", "clean_asphalt", "concrete_pavers_02", "concrete_pavement_02", "forrest_ground_01", "corrugated_iron_02", "concrete_floor_worn_001", "painted_metal_shutter", "clay_roof_tiles_02", "gravel_floor", "brown_planks_03"]
     N = 512; col, nr = [], []
     for i in L:
         f = files(i); keys = {k.lower(): k for k in f}; pick = lambda *n: next(f[keys[k]]["1k"]["jpg"]["url"] for k in n if k in keys and "1k" in f[keys[k]])

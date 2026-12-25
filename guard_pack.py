@@ -15,7 +15,7 @@ def part(name, d, s, l):
 C = k.done(); n = len(C["P"]); part("city", C, sky, lamps); part("ground", g.done(), None, None)
 w = k.wins; m = len(w); ws = np.full(m, 1.) if sky is None else sky[n:].mean(1); wl = np.zeros((m, 3)) if lamps is None else lamps[n:]; P = np.concatenate([q[0] for q in w]); four = lambda a: np.repeat(np.asarray(a), 4, 0)
 np.c_[np.round(P * SC), four([q[7] for q in w])].astype("<i2").tofile(T / "wins.pos"); np.c_[np.round(four([q[1] for q in w]) * 127).astype("i1").view("u1"), four(np.clip(ws * 255 + .5, 0, 255)).astype("u1")].tofile(T / "wins.nor")
-np.c_[four([[min(255, q[2] * 40), min(255, q[3] * 40), q[4], q[5] * 150] for q in w])].astype("u1").tofile(T / "wins.col"); np.c_[four(root(wl)), four([q[6] for q in w])].astype("u1").tofile(T / "wins.lit"); (np.arange(m)[:, None] * 4 + [0, 1, 2, 0, 2, 3]).astype("<u4").tofile(T / "wins.idx"); head["parts"]["wins"] = [m * 4, m * 6]
+np.c_[four([[min(255, q[2] * 40), min(255, q[3] * 40), q[4], q[5] * 150] for q in w])].astype("u1").tofile(T / "wins.col"); np.c_[four(root(wl)), four([q[6] for q in w]) + np.tile([0, 16, 32, 48], m)].astype("u1").tofile(T / "wins.lit"); (np.arange(m)[:, None] * 4 + [0, 1, 2, 0, 2, 3]).astype("<u4").tofile(T / "wins.idx"); head["parts"]["wins"] = [m * 4, m * 6]
 (T / "head.json").write_text(json.dumps(head, separators=(",", ":")))
 if load("sky-ground.npy") is not None:
     a, b = load("sky-ground.npy"), load("lamps-ground.npy")

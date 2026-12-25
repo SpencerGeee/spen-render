@@ -116,7 +116,7 @@ def lamp(k, x, z, ry, h=6., y=.2):
     with k.at(x, y, z, ry):
         k.tube(CON, 0x8d8a85, .2, .18, .25, 0, 0, 0, 10).tube(MET, 0x4a4d50, .1, .055, h, 0, .2, 0, 10); k.box(MET, 0x4a4d50, .07, .07, 2.3, 0, h + .05, 1.05, rx=-.08, b=.02).box(MET, 0x5a5d60, .3, .1, .82, 0, h + .12, 2.2, b=.03, floor=True); k.quad((-.11, h + .11, 1.86), (.11, h + .11, 1.86), (.11, h + .11, 2.54), (-.11, h + .11, 2.54), LAMP, WARM, (0, -1, 0)); k.light(0, h + .02, 2.2, 260, 0xffa858, .3); k.pin("glow", 0, h + .08, 2.2)
 def kiosk(k, col):
-    k.slab(COR, col, 2.5, 2.3, 1.9, 0, .1, 0, top=(COR, col)); k.box(CON, GREY, 2.8, .1, 2.2, 0, 0, 0); k.box(COR, col, 2.7, .05, 1.0, 0, 2.05, 1.35, rx=.2, b=0, floor=True); k.box(BIT, 0x2a2420, 1.7, 1.0, .06, -.1, 1., .94); k.box(TIL, 0x7a5a40, 1.9, .06, .4, -.1, .94, 1.1); k.light(0, 1.95, 1.3, 9, 0xffd9a0, .2)
+    k.slab(COR, col, 2.5, 2.3, 1.9, 0, .1, 0, top=(COR, col)); k.box(CON, GREY, 2.8, .1, 2.2, 0, 0, 0); k.box(COR, col, 2.7, .05, 1.0, 0, 2.05, 1.35, rx=.2, b=0, floor=True); k.box(BIT, 0x2a2420, 1.7, 1.0, .06, -.1, 1., .94); k.box(WOOD, 0x7a5a40, 1.9, .06, .4, -.1, .94, 1.1); k.light(0, 1.95, 1.3, 9, 0xffd9a0, .2)
     for i in range(7): k.box(GLOSS, SHOP[i % 5], .16, .22, .14, -.8 + i * .24, 1.02, 1.04, b=.01)
 def chair(k, x, z, ry, col=0xd8dadb):
     with k.at(x, 0, z, ry):
@@ -172,8 +172,8 @@ def city():
     for h in (8.2, 15.6, 9.6, 14.3):
         x, z = dial(h, 39.9)
         with k.at(x, .2, z, -h / 24 * TAU + math.pi):
-            for j in range(3): k.box(TIL, 0x8a6a4c, 1.8, .05, .13, 0, .44, -.16 + j * .16, b=.01)
-            for j in range(2): k.box(TIL, 0x8a6a4c, 1.8, .13, .04, 0, .62 + j * .18, -.26, rx=-.15, b=.01)
+            for j in range(3): k.box(WOOD, 0x8a6a4c, 1.8, .05, .13, 0, .44, -.16 + j * .16, b=.01)
+            for j in range(2): k.box(WOOD, 0x8a6a4c, 1.8, .13, .04, 0, .62 + j * .18, -.26, rx=-.15, b=.01)
             for s in (-.75, .75): k.box(CON, GREY, .1, .44, .5, s, 0, 0)
     # Middle: the control room that watches every post.
     k.tube(CON, 0xb9b3a8, 4.5, 4.35, .5, 0, .18, 0, 40).tube(GLOSS, 0x33363a, 3.9, 3.9, 3., 0, .68, 0, 32).tube(CON, 0xc4beb2, 4.6, 4.6, .3, 0, 3.6, 0, 40)
@@ -214,7 +214,7 @@ def front(k):
                     if i != 1: k.grid((x - 1.6, .02, -.32), (x + 1.6, .02, -.32), (x - 1.6, 3.7, -.32), COR, 0x8d979b, vs=np.linspace(0, 1, 5))
                     else:
                         k.grid((-1.6, .02, -4.5), (1.6, .02, -4.5), (-1.6, 3.7, -4.5), WOR, 0xa89f90); k.grid((-1.6, .02, -.35), (-1.6, .02, -4.5), (-1.6, 3.7, -.35), WOR, 0xa89f90, n=(1, 0, 0)); k.grid((1.6, .02, -4.5), (1.6, .02, -.35), (1.6, 3.7, -4.5), WOR, 0xa89f90, n=(-1, 0, 0)); k.grid((-1.6, .03, -.35), (1.6, .03, -.35), (-1.6, .03, -4.5), CON, 0x8c8880); k.grid((-1.6, 3.7, -4.5), (1.6, 3.7, -4.5), (-1.6, 3.7, -.35), CON, 0x8c8880); k.light(0, 3.5, -2.4, 120, 0xffd8a0, .8); k.box(LAMP, 0xffe3bd, 1.2, .06, .2, 0, 3.62, -2.4, b=0, floor=True)
-                        for a, b, h in ((-.9, -1.6, 1.), (.8, -2., 1.5), (-.8, -3.2, 1.9), (.9, -3.5, 1.)): k.box(TIL, 0xa8835c, 1., h, .9, a, .05, b)
+                        for a, b, h in ((-.9, -1.6, 1.), (.8, -2., 1.5), (-.8, -3.2, 1.9), (.9, -3.5, 1.)): k.box(WOOD, 0xa8835c, 1., h, .9, a, .05, b)
                 k.box(GLOSS, 0x2f5d80, 14.1, .7, .12, 0, 4.72, .06, b=.02)
             for s in (-1, 1): k.grid((-7.3 * s, 5.05, s * 3.4), (7.3 * s, 5.05, s * 3.4), (-7.3 * s, 6.1, 0), COR, 0x9aa3a6); k.mesh([(s * 7, H - .05, 3 * s), (s * 7, H - .05, -3 * s), (s * 7, 6.05, 0)], [[s, 0, 0]] * 3, [0, 1, 2], COR, 0xb9c4c9)
             for i in range(5): k.tube(MET, 0xa7abad, .28, .28, .5, -5.2 + i * 2.6, 5.9, 0, 12).tube(MET, 0x8c9092, .42, .1, .22, -5.2 + i * 2.6, 6.4, 0, 12)
@@ -224,8 +224,8 @@ def front(k):
         stack(-7, 23.6, .03, 2, 0); stack(-7.2, 20.8, 0, 3, 1); stack(-6.9, 18, -.02, 1, 4); stack(9.2, 23.2, .06, 1, 3); stack(9.4, 20.4, 0, 2, 2)
         for i in range(6):  # crates on pallets
             x, z, h = 4.6 + (i % 3) * 1.12, 21.2 + (i // 3) * 1.15, .5 + (i % 3) * .3
-            for j in range(3): k.box(TIL, 0x9c7a55, 1., .09, .1, x, 0, z - .38 + j * .38, b=.01)
-            k.box(TIL, 0xb08a60, 1., .03, .98, x, .09, z, b=.005); k.box(PLA if i % 2 else TIL, 0xb89a72 if i % 2 else 0xa07a52, .9, h, .88, x, .12, z, b=.015)
+            for j in range(3): k.box(WOOD, 0x9c7a55, 1., .09, .1, x, 0, z - .38 + j * .38, b=.01)
+            k.box(WOOD, 0xb08a60, 1., .03, .98, x, .09, z, b=.005); k.box(PLA if i % 2 else WOOD, 0xb89a72 if i % 2 else 0xa07a52, .9, h, .88, x, .12, z, b=.015)
         wallrun(k)
         for x in (-3.15, 1.95):  # gate pillars
             k.slab(PLA, 0xd9cfbb, .62, 3.0, .62, x, 0, 27.4); k.box(CON, 0x7d756a, .7, .4, .7, x, 0, 27.4, b=.03).box(CON, 0xa0907e, .82, .14, .82, x, 3., 27.4, b=.04, floor=True); k.box(MET, 0x2c2a28, .26, .06, .26, x, 3.14, 27.4).box(LAMP, WARM, .2, .3, .2, x, 3.2, 27.4, b=.02).box(MET, 0x2c2a28, .3, .06, .3, x, 3.5, 27.4, b=.02, floor=True); k.light(x, 3.35, 28.1, 34, 0xffb468, .2, down=False); k.pin("glow", x, 3.36, 27.4)
@@ -238,7 +238,7 @@ def front(k):
                 with k.at(math.sin(t) * off, .16, math.cos(t) * off, t):
                     cell(k, -L / 2, L / 2, 0, 2.5, a, b, c, d, .16, PLA, 0xdfd5c1, 0xb8ab95); k.win(a, b, c, d, -.12, 0, 5, .02, 0); k.box(CON, 0xa0907e, b - a + .2, .07, .22, (a + b) / 2, c - .07, .08, b=.015); k.box(PLA, 0x2f5d80, L + .02, .34, .03, 0, .12, .005, b=.01)
                     for j in range(int((b - a) / .14)): k.box(MET, 0x3a3b3c, .014, d - c, .014, a + .1 + j * .14, c, -.03, b=0)
-                    if i == 3: k.box(TIL, 0x6b4a34, .84, 2., .06, -.62, 0, .0, b=.015); k.tube(MET, 0xb9b9b5, .03, .03, .1, -.32, 1., .06, 8)
+                    if i == 3: k.box(WOOD, 0x6b4a34, .84, 2., .06, -.62, 0, .0, b=.015); k.tube(MET, 0xb9b9b5, .03, .03, .1, -.32, 1., .06, 8)
             k.box(CON, 0xb1aa9d, 3.5, .16, 3.5, 0, 2.66, .1, b=.03, floor=True); k.box(BIT, 0x8d8983, 3.2, .04, 3.2, 0, 2.82, .1, b=0); k.box(LAMP, 0xfff0d8, 1.2, .05, .1, 0, 2.6, 1.42, b=0, floor=True); k.light(0, 2.5, 1.6, 60, 0xffdcae, .6); k.light(0, 2.3, 0, 30, 0xffd9a8, .4); ac(k, -.9, 1.9, 1.25); tank(k, .8, 2.86, -.5, .5, BLACK, .25); k.pin("glow", 0, 2.55, 1.5)
         with k.at(3.1, 0, 28.35): chair(k, 1.45, -.15, -.25); k.box(CON, 0xb9b2a4, .34, .34, .34, 2.35, 0, -.25, b=.03); k.pin("bush", 2.35, .3, -.25, 0, .5)
         for x, z in ((-3.9, 28.3), (2.35, 28.72)): k.box(BLACK and GLOSS, 0x1b1b1c, .36, .04, .36, x, 0, z, b=.01).tube(GLOSS, 0xc4471f, .13, .03, .62, x, .04, z, 14).tube(PLA, 0xd9d9d4, .095, .072, .15, x, .3, z, 14, cap=False)
