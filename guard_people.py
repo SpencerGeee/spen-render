@@ -1,0 +1,78 @@
+"""Rocketbox people (Microsoft, MIT licence) as small GLB files with idle, walk and phone movements.
+python guard_people.py NAME   -> out/NAME.glb and out/NAME.png (three poses)"""
+import bpy, json, math, os, re, subprocess, sys, urllib.request, urllib.parse
+from pathlib import Path
+from PIL import Image
+import numpy as np
+sys.path.insert(0, str(Path(__file__).parent))
+from guard_cast import CAST
+RAW = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/HEAD/"
+ROOT = Path(__file__).parent; C = ROOT / "cache/rb"; O = ROOT / "out"; O.mkdir(exist_ok=True)
+name = sys.argv[1]; who = CAST[name]; sex = who["sex"]
+def grab(p):
+    f = C / p.replace(" ", "_")
+    if not f.exists(): f.parent.mkdir(parents=True, exist_ok=True); urllib.request.urlretrieve(RAW + urllib.parse.quote(p), f)
+    return f
+tree = json.load(urllib.request.urlopen("https://api.github.com/repos/microsoft/Microsoft-Rocketbox/git/trees/HEAD?recursive=1")); paths = [t["path"] for t in tree["tree"]]
+av = who["avatar"]; fbx = next(p for p in paths if p.endswith(f"/{av}/Export/{av}.fbx")); tex = {p.split("/")[-1].rsplit(".", 1)[0].lower(): p for p in paths if f"/{av}/Textures/" in p and p.lower().endswith((".tga", ".png", ".jpg"))}
+print("TEXTURES", sorted(tex))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+def load(f):
+    before, acts = set(bpy.data.objects), set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=str(f), use_anim=True, automatic_bone_orientation=False)
+    return [o for o in bpy.data.objects if o not in before], [a for a in bpy.data.actions if a not in acts]
+objs, junk = load(grab(fbx)); arm = next(o for o in objs if o.type == "ARMATURE"); mesh = [o for o in objs if o.type == "MESH"]
+for a in junk: bpy.data.actions.remove(a)
+print("BONES", len(arm.data.bones), "SCALE", tuple(arm.scale), [(m.name, len(m.data.polygons), [s.material.name for s in m.material_slots], m.dimensions[:]) for m in mesh])
+# Materials: colour, bump and gloss from the scans, made small.
+def image(key, size, fix=None):
+    im = Image.open(grab(tex[key])); im = im.convert("RGBA" if im.mode == "RGBA" and "opacity" in key else "RGB").resize((size, size * im.height // im.width), Image.LANCZOS)
+    if fix: im = fix(im)
+    f = O / "tex" / f"{name}_{key}.png"; f.parent.mkdir(exist_ok=True); im.save(f); return bpy.data.images.load(str(f))
+for m in {s.material for o in mesh for s in o.material_slots}:
+    low = m.name.lower(); part = "opacity" if "opac" in low or "hair" in low else "head" if "head" in low else "equipment" if "equip" in low else "body"; key = next((k for k in tex if part in k and "color" in k), None)
+    if not key: print("NO TEXTURE", m.name); continue
+    size = who.get("size", {}).get(part, 1024 if part in ("body", "head") else 512); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); b, o = n.new("ShaderNodeBsdfPrincipled"), n.new("ShaderNodeOutputMaterial"); l.new(b.outputs[0], o.inputs[0]); m.name = part
+    t = n.new("ShaderNodeTexImage"); t.image = image(key, size, who.get("paint", {}).get(part)); l.new(t.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = {"head": .5, "body": .82, "equipment": .45, "opacity": .6}[part]; b.inputs["Metallic"].default_value = 0
+    if part == "opacity": l.new(t.outputs[1], b.inputs["Alpha"])
+    nk = key.replace("color", "normal")
+    if nk in tex: q, nm = n.new("ShaderNodeTexImage"), n.new("ShaderNodeNormalMap"); q.image = image(nk, size // 2); q.image.colorspace_settings.name = "Non-Color"; l.new(q.outputs[0], nm.inputs["Color"]); l.new(nm.outputs[0], b.inputs["Normal"])
+# Movements: every clip is made for the same skeleton, so its action fits as it is.
+arm.animation_data_create(); keep = []
+def curves(a):
+    if hasattr(a, "fcurves") and len(getattr(a, "fcurves", [])): return a.fcurves
+    return [f for la in a.layers for st in la.strips for cb in st.channelbags for f in cb.fcurves]
+for label, clip, cut in who["clips"]:
+    p = next((p for p in paths if p.endswith(f"/{clip}.max.fbx") and "Animations" in p), None)
+    if not p: print("NO CLIP", clip, [q.split("/")[-1][:-8] for q in paths if clip[:12] in q and "Animations" in q][:12]); continue
+    ob, ac = load(grab(p)); ac.sort(key=lambda a: -len(list(curves(a)))); a = ac[0]; a.name = label; keep.append(a); a.use_fake_user = True
+    span = a.frame_range[:]; cs = [f for f in curves(a) if f.data_path.endswith("location")]
+    for f in cs:
+        d = f.evaluate(span[1]) - f.evaluate(span[0])
+        if label.startswith("walk") and abs(d) > 5 or label.startswith("walk") and abs(d) > .05 * 100: print("DRIFT", label, f.data_path, f.array_index, round(d, 2)); [setattr(k, "co", (k.co[0], k.co[1] - d * (k.co[0] - span[0]) / (span[1] - span[0]))) for k in f.keyframe_points]
+    print("CLIP", label, clip, span, len(list(curves(a))))
+    for o in ob: bpy.data.objects.remove(o)
+    for x in ac[1:]: bpy.data.actions.remove(x)
+def pose(a, fr):
+    arm.animation_data.action = a
+    if hasattr(arm.animation_data, "action_slot") and a.slots: arm.animation_data.action_slot = a.slots[0]
+    bpy.context.scene.frame_set(int(fr))
+# Look at three poses, then write the file.
+s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.samples = 24; s.cycles.use_denoising = True; s.render.resolution_x, s.render.resolution_y = 420, 900; s.view_settings.view_transform = "AgX"
+w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.7, .8, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .7
+su = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); su.data.energy = 4; su.data.angle = .05; su.rotation_euler = (.9, .2, .6); s.collection.objects.link(su); cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); s.collection.objects.link(cam); s.camera = cam; cam.data.lens = 60
+shots = []
+for i, a in enumerate(keep):
+    r = a.frame_range; pose(a, r[0] + (r[1] - r[0]) * .45); dg = bpy.context.evaluated_depsgraph_get(); pts = [o.evaluated_get(dg).matrix_world @ v.co for o in mesh for v in o.evaluated_get(dg).data.vertices]; P = np.array(pts); lo, hi = P.min(0), P.max(0); mid = (lo + hi) / 2; print("BOX", a.name, lo.round(2), hi.round(2))
+    ang = [-.5, .5, -.3, .3][i % 4]; from mathutils import Vector; cam.location = (mid[0] + math.sin(ang) * 4.6, mid[1] - math.cos(ang) * 4.6, 1.3); cam.rotation_euler = (Vector((mid[0], mid[1], .95)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    s.render.filepath = str(O / f"{name}-{i}.png"); bpy.ops.render.render(write_still=True); shots.append(s.render.filepath)
+W = Image.new("RGB", (420 * len(shots), 900)); [W.paste(Image.open(f), (420 * i, 0)) for i, f in enumerate(shots)]; W.save(O / f"{name}.jpg", quality=88); [os.remove(f) for f in shots]
+for x in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(x)
+arm.animation_data.action = None
+for a in keep:
+    t = arm.animation_data.nla_tracks.new(); t.name = a.name; st = t.strips.new(a.name, 0, a)
+    if hasattr(st, "action_slot") and a.slots: st.action_slot = a.slots[0]
+for o in list(bpy.data.objects):
+    if o not in mesh and o is not arm: bpy.data.objects.remove(o)
+raw = O / f"{name}-raw.glb"; bpy.ops.export_scene.gltf(filepath=str(raw), export_format="GLB", export_animation_mode="NLA_TRACKS", export_image_format="WEBP", export_image_quality=82, export_yup=True, export_skins=True, export_morph=False, export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True)
+print(subprocess.run(["npx", "-y", "gltfpack@0.24", "-i", str(raw), "-o", str(O / f"{name}.glb"), "-cc", "-kn", "-km", "-af", "20", "-at", "12", "-ar", "10"], capture_output=True, text=True))
+print("SIZE", raw.stat().st_size, (O / f"{name}.glb").stat().st_size); raw.unlink()
