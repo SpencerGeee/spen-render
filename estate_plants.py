@@ -54,7 +54,7 @@ def twig(cell, col, L, w, whorls, per, spread=1.15, droop=0, bloom=None):
     for i, (p, d) in enumerate(main[:-1]):
         for sg in (-1, 1): grow(p, turned(d, sg * U(.6, 1.15)), max(1, int((6.2 - abs(i - 3)) * U(.7, 1.1))), sz * .078, .007)
     q.shuffle(tips); tips = [(V(min(x0 + sz * .93, max(x0 + sz * .07, p.x + U(-.05, .05))), min(y0 + sz * .95, p.y + U(-.03, .05)), 0), d) for p, d in tips]
-    for p, d in (tips * 6)[:whorls]:
+    for p, d in (tips * 12)[:whorls]:
         z = U(0, .16); a0 = U(0, 6.3)
         for i in range(per):
             a = (i / per - .5) * 2 * math.pi * .72 * spread + U(-.3, .3); dd = turned(d, a) + V(0, -droop, U(-.35, .5)); LL = L * U(.7, 1.15); t = p + V(0, 0, z) + dd.normalized() * LL
@@ -70,8 +70,8 @@ def twig(cell, col, L, w, whorls, per, spread=1.15, droop=0, bloom=None):
 C = dict(frond=(0, .75, 1, .25), mango0=(0, .5, .25), mango1=(.25, .5, .25), ashoka=(.5, .5, .25), small=(.75, .5, .25), hedge=(0, .25, .25), ixora=(.25, .25, .25), banana=(.5, .25, .5, .25), grass=(0, 0, .5, .25), palmbark=(.5, 0, .25), bark=(.75, 0, .25))
 def atlas():
     G = (.045, .1, .022)
-    twig(C["mango0"], (.035, .085, .02), .13, .037, 40, 6); twig(C["mango1"], (.05, .1, .02), .12, .035, 34, 6); twig(C["ashoka"], (.04, .11, .022), .16, .028, 46, 6, .8, .5)
-    twig(C["small"], (.05, .12, .025), .062, .03, 84, 6); twig(C["hedge"], (.045, .13, .02), .06, .032, 140, 6); twig(C["ixora"], (.035, .1, .025), .085, .036, 74, 6, bloom=(.75, .2, .02))
+    twig(C["mango0"], (.035, .085, .02), .078, .021, 105, 7); twig(C["mango1"], (.05, .1, .02), .074, .02, 95, 7); twig(C["ashoka"], (.04, .11, .022), .105, .018, 95, 6, .8, .5)
+    twig(C["small"], (.05, .12, .025), .042, .02, 170, 6); twig(C["hedge"], (.045, .13, .02), .043, .023, 240, 6); twig(C["ixora"], (.035, .1, .025), .058, .025, 140, 6, bloom=(.75, .2, .02))
     # A coconut frond: a long rib and about 110 leaflets a side.
     k = Leaves(); y = .875 * S; N = 105
     pt = lambda t: V(.02 + 3.95 * t, y, .02)
@@ -147,17 +147,17 @@ def shade(name, hi, seed, H=6.4, R_=3.4):
     q.seed(seed); k = Plant(); fork = V(U(-.2, .2), U(-.2, .2), H * .3); limb(k, V(0, 0, -.1), fork, .24, .17, hi, .75, .05); blobs = []
     for i in range(7):
         a = i / 6 * 6.28 + U(-.3, .3); c = V(math.cos(a) * R_ * U(.42, .62), math.sin(a) * R_ * U(.42, .62), H * U(.56, .72)) if i < 6 else V(0, 0, H * .82); limb(k, fork, c, .11, .035, hi); blobs.append((c, R_ * U(.42, .56)))
-    n, cards = (520 if hi else 135), []
+    n, cards = (600 if hi else 230), []
     while len(cards) < n:
         c, r = q.choice(blobs); d = V(q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1)).normalized(); f = U(.45, 1) ** .4; p = c + V(d.x, d.y, d.z * .78) * r * f
         if p.z < H * .33: continue
         inside = max(0, max(1 - ((p - c2).length / (r2 * 1.05)) for c2, r2 in blobs)); cards.append((p, d, max(.3, (.42 + .58 * (p.z - H * .35) / (H * .6)) * (1 - .8 * inside)), .05 + .05 * f))
-    crown(k, cards, [C["mango0"], C["mango1"]], 1.0 if hi else 1.75); return k.done(name)
+    crown(k, cards, [C["mango0"], C["mango1"]], .9 if hi else 1.3); return k.done(name)
 
 def ashoka(name, hi):
-    q.seed(5); k = Plant(); H = 7; limb(k, V(0, 0, -.1), V(0, 0, H * .95), .12, .02, hi, .5, .01); cards = []; n = 240 if hi else 64
+    q.seed(5); k = Plant(); H = 7; limb(k, V(0, 0, -.1), V(0, 0, H * .95), .12, .02, hi, .5, .01); cards = []; n = 260 if hi else 100
     for i in range(n): t = (i + U(0, 1)) / n; z = .7 + (H - .7) * t; r = (.95 * (1 - t) ** .75 + .12) * U(.55, 1); a = i * 2.4 + U(-.4, .4); d = V(math.cos(a), math.sin(a), -.15); cards.append((V(d.x * r, d.y * r, z), d, min(1, .45 + .35 * t + .3 * r), .03 + .07 * t))
-    crown(k, cards, [C["ashoka"]], .85 if hi else 1.6, 1, .9); return k.done(name)
+    crown(k, cards, [C["ashoka"]], .8 if hi else 1.25, 1, .9); return k.done(name)
 
 def palm(name, hi, seed, H=7.2, lean=1.1):
     q.seed(seed); k = Plant(); n = 12 if hi else 5; path = [V(lean * (i / n) ** 1.8, .25 * math.sin(i / n * 2.2), H * i / n - .1) for i in range(n + 1)]

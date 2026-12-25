@@ -7,7 +7,7 @@ from kit import *
 from mathutils import Matrix
 from PIL import Image, ImageDraw, ImageFilter
 
-p_ = argparse.ArgumentParser(); p_.add_argument("--job", default="geo"); p_.add_argument("--spp", type=int, default=64); p_.add_argument("--px", type=int, default=1024); p_.add_argument("--shot", default="0"); p_.add_argument("--part", default=""); A_ = p_.parse_args()
+p_ = argparse.ArgumentParser(); p_.add_argument("--job", default="geo"); p_.add_argument("--spp", type=int, default=64); p_.add_argument("--px", type=int, default=1024); p_.add_argument("--shot", default="0"); p_.add_argument("--part", default=""); p_.add_argument("--light", default="sun"); A_ = p_.parse_args()
 OUT = ROOT / "out"; OUT.mkdir(exist_ok=True); HERE = ROOT / "estate_assets"
 rnd = random.Random(11); r = rnd.random
 def U(a, b): return a + (b - a) * r()
@@ -46,11 +46,11 @@ def details():
         else: a = np.ones((N, N, 3), "f")
         if i == 1:  # 450 by 225 mm blocks, mortar between, no two quite the same grey
             g = np.asarray(Image.open(grab(files("concrete_floor_02")["Diffuse"]["1k"]["jpg"]["url"], "tex/concrete_floor_02_Diffuse_1k.jpg")).convert("L").resize((N, N))).astype("f") / 255; g = .55 + .45 * g / g.mean(); y, x = np.mgrid[0:N, 0:N] / N; row = np.floor(y * 8); xx = x * 4 + (row % 2) * .5; col = np.floor(xx) % 4; tone = nr.uniform(.78, 1.16, (8, 4))[row.astype(int), col.astype(int)]
-            m = np.minimum(np.minimum(xx % 1, 1 - xx % 1) * .45, np.minimum(y * 8 % 1, 1 - y * 8 % 1) * .225); j = np.clip((m - .004) / .005, 0, 1); g = g * tone * cloud(256, .22) * (.62 + .38 * j) * (1 + .25 * (1 - j) * cloud(128, .9)); a = np.repeat(g[..., None], 3, 2)
+            m = np.minimum(np.minimum(xx % 1, 1 - xx % 1) * .45, np.minimum(y * 8 % 1, 1 - y * 8 % 1) * .225); j = np.clip((m - .006) / .005, 0, 1); g = g * tone * cloud(512, .3) * j + (1 - j) * 1.42 * cloud(256, .3); a = np.repeat(g[..., None], 3, 2)
         if i == 7:  # long-span sheet: ribs run down the slope, a lap every two metres
             y, x = np.mgrid[0:N, 0:N] / N; k = x * 8 % 1; g = 1 - .55 * np.exp(-((k - .1) / .035) ** 2) + .5 * np.exp(-((k - .2) / .05) ** 2) - .3 * np.exp(-((k - .32) / .03) ** 2); g = g * (1 - .5 * (np.abs(y - .5) < .003)) * cloud(24, .16) * cloud(6, .2); a = np.repeat(g[..., None], 3, 2)
         if i in (10, 11): a = np.repeat((cloud(16, .1) * cloud(128, .06))[..., None], 3, 2)
-        a = a / a.reshape(-1, 3).mean(0) if i not in (4, 5) else a / a.mean(); a = 1 + (a - 1) * (.6, 1, .5, .9, .8, 1, .8, 1, 1, 1, 1, 1)[i]; out.append(a.astype("f"))
+        a = a / a.reshape(-1, 3).mean(0) if i not in (4, 5) else a / a.mean(); a = 1 + (a - 1) * (.35, 1, .6, .9, .8, 1, .8, 1, 1, 1, 1, 1)[i]; out.append(a.astype("f"))
     return out
 DET = details()
 
@@ -73,7 +73,8 @@ class Kit:
         a, b, c, e, f, g = x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2
         for q in (((a, c, g), (b, c, g), (b, e, g), (a, e, g)), ((b, c, g), (b, c, f), (b, e, f), (b, e, g)), ((a, c, f), (a, c, g), (a, e, g), (a, e, f)), ((a, c, f), (b, c, f), (b, c, g), (a, c, g)), ((b, c, f), (a, c, f), (a, e, f), (b, e, f)), ((a, e, g), (b, e, g), (b, e, f), (a, e, f))): k.glow.append(([k.m @ V3(p) for p in q], col, k.anim))
 
-FRAME, CONC, SLAB, WHITE, TIMBER, STEEL = (.018, .02, .024), (.42, .41, .39), (.52, .51, .49), (.8, .79, .75), (.36, .19, .1), (.33, .34, .36)
+FRAME, CONC, SLAB, WHITE, TIMBER, STEEL = (.018, .02, .024), (.235, .23, .215), (.47, .455, .42), (.8, .77, .69), (.36, .19, .1), (.3, .31, .32)
+BLOCK, WET, DRY = (.345, .325, .285), (.15, .148, .14), (.27, .262, .245)  # sandcrete, concrete just poured, concrete drying
 def facade(k, W, H, ops, tint, layer="plaster", th=.15, lit=.7, fine=True, chart=False, back=False):
     """A wall standing on z = 0 and facing +z, with real openings: reveals, frames, sills, glass set back. ops: (centre, foot, width, height, kind)."""
     S = L[layer]; xs = sorted({-W / 2, W / 2, *[o[0] - o[2] / 2 for o in ops], *[o[0] + o[2] / 2 for o in ops]}); ch = None
@@ -160,7 +161,7 @@ def villa(k, W, D, s, lit, wall, fine=True, solid=True, parts="gduryf"):
         k.light((1, .62, .3), s * W * .04 + .85, 2.3, f + .06, .12, .3, .1)
 
 ROOFS = [("tile", (.16, .055, .035)), ("tile", (.05, .06, .085)), ("sheet", (.16, .2, .26)), ("tile", (.11, .1, .1)), ("sheet", (.2, .06, .05))]
-WALLS = [(.74, .72, .66), (.72, .62, .46), (.76, .74, .72), (.62, .66, .68), (.7, .58, .44)]
+WALLS = [(.78, .73, .62), (.72, .55, .33), (.6, .33, .22), (.5, .56, .52), (.74, .64, .5)]
 def bungalow(k, w, d, s, lit, pick, fine=True):
     W, D = w * .64, d * .46; f, e, q4 = -.5 + D / 2, s * W * .22, math.pi / 2; wall = WALLS[pick % 5]; lay, tone = ROOFS[pick % 5]
     k.box("paver", (.38, .36, .33), 0, G0, -.3, W + 1.1, .28, D + 1.7); band = (.2, .15, .13)
@@ -197,7 +198,7 @@ def flats(k, w, d, lit, wall, fine=True):
     k.face(L["concrete"], (.34, .33, .32), ((-W / 2, t + .27, D / 2 - .8), (W / 2, t + .27, D / 2 - .8), (W / 2, t + .27, -D / 2 - .8), (-W / 2, t + .27, -D / 2 - .8))); tank(k, W * .3, t + .27, -1.6); tank(k, W * .12, t + .27, -1.7)
     if fine: solar(k, -W * .24, t + .3, -.4, 3)
 
-def yard(k, w, d, s, pool, gate=(.05, .055, .065)):
+def yard(k, w, d, s, pool, gate=(.05, .055, .065)):  # gate=None: the page has one that slides
     W, D, g = w - 1.7, d - 1.7, s * w * .19; a, b = -W / 2, W / 2; wt = (.72, .7, .65)
     def wall(x, z, l, side=False, h=1.55):
         k.box("plaster", wt, x, G0, z, .2 if side else l, h, l if side else .2); k.box("concrete", SLAB, x, G0 + h, z, .32 if side else l, .07, l if side else .32); n = max(1, round(l / 2.8))
@@ -207,7 +208,7 @@ def yard(k, w, d, s, pool, gate=(.05, .055, .065)):
         wall(x, D / 2, n, h=.75); k.box("steel", (.03, .032, .036), x, G0 + 1.5, D / 2, n, .05, .05, .4); m = int(n / .16)
         for i in range(m): k.box("steel", (.03, .032, .036), x - n / 2 + n * (i + .5) / m, G0 + .8, D / 2, .025, .8, .025, .3)
     for x in (g - 2, g + 2): k.box("plaster", wt, x, G0, D / 2, .46, 1.9, .46); k.box("concrete", SLAB, x, G0 + 1.9, D / 2, .58, .08, .58); k.light((1, .66, .34), x, G0 + 1.98, D / 2, .2, .22, .2)
-    for i in range(9): k.box("steel", gate, g, G0 + .1 + i * .17, D / 2, 3.5, .12, .05, .7)
+    for i in range(9 if gate else 0): k.box("steel", gate, g, G0 + .1 + i * .17, D / 2, 3.5, .12, .05, .7)
     k.box("paver", (.36, .33, .31), g, G0 - .02, D / 2 - 2.1, 3.5, .06, 4.6); k.box("concrete", (.4, .39, .37), g, .18, D / 2 + 1.0, 3.4, .1, 2.2)
     if pool:
         x, z = -s * w * .2, D / 2 - 2.4; k.box("paver", (.55, .52, .47), x, G0, z, 5, .1, 3.2, None, "t")
@@ -249,16 +250,16 @@ def blocks_stack(k, x, z, nx, ny, nz, a=0):
             for j in range(ny):
                 for l in range(nz):
                     if j == ny - 1 and r() < .35: continue
-                    c = U(.36, .46); k.box("concrete", (c, c * .98, c * .94), (i - nx / 2) * .47 + U(-.01, .01), G0 + j * .228, (l - nz / 2) * .17 + U(-.006, .006), .45, .225, .15, .8)
+                    c = U(.29, .38); k.box("concrete", (c, c * .95, c * .84), (i - nx / 2) * .47 + U(-.01, .01), G0 + j * .228, (l - nz / 2) * .17 + U(-.006, .006), .45, .225, .15, .8)
     k.within(turn(x, 0, z, a), f)
 def heap(k, x, z, R_, h, tint, layer="earth"):
     n, m = 18, 6; jit = [[U(.86, 1.12) for _ in range(n)] for _ in range(m + 1)]
     P = lambda i, j: (x + math.cos(j * 2 * math.pi / n) * R_ * i / m * jit[i][j % n], G0 - .03 + h * (math.cos(math.pi * min(1, i / m)) * .5 + .5) * (jit[i][j % n] if i else 1), z + math.sin(j * 2 * math.pi / n) * R_ * i / m * jit[i][j % n])
     for i in range(m):
         for j in range(n): q = (P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)); k.face(L[layer], tint, q if i else q[1:], .8)
-def mixer(k, x, z, a):
+def mixer(k, x, z, a, drum=False):
     def f():
-        o = (.55, .16, .03); k.tube("plain", o, (0, .95, 0), (.32, 1.35, 0), .42, .42, 14); k.tube("plain", o, (.32, 1.35, 0), (.55, 1.64, 0), .42, .24, 14, None, False); k.tube("plain", o, (-.25, .64, 0), (0, .95, 0), .2, .42, 14); k.tube("plain", (.03, .03, .03), (.5, 1.57, 0), (.55, 1.64, 0), .2, .2, 12)
+        o = (.55, .16, .03); drum and [k.tube("plain", o, (0, .95, 0), (.32, 1.35, 0), .42, .42, 14), k.tube("plain", o, (.32, 1.35, 0), (.55, 1.64, 0), .42, .24, 14, None, False), k.tube("plain", o, (-.25, .64, 0), (0, .95, 0), .2, .42, 14), k.tube("plain", (.03, .03, .03), (.5, 1.57, 0), (.55, 1.64, 0), .2, .2, 12)]
         for b in (-.5, .5): k.tube("steel", (.12, .12, .13), (-.5, .1, b), (.1, 1.1, b), .035, None, 5); k.tube("steel", (.12, .12, .13), (.55, .1, b), (.1, 1.1, b), .035, None, 5); k.tube("plain", (.02, .02, .02), (-.5, .22, b * 1.02), (-.5, .22, b * 1.18), .22, None, 14)
         k.box("plain", (.09, .1, .12), -.55, .55, 0, .4, .45, .5)
     k.within(turn(x, G0, z, a), f)
@@ -287,7 +288,7 @@ for p in PLOTS.values():
             for i in range(4): tree(m, rnd.choice(["ixora", "shrub"]), s * U(.36, .4) * w, d / 2 - 1.6 - i * .9, .8)
             if n % 2: tree(m, "banana", s * w * .32, -d * .4, .9)
         elif p["st"] == "U":
-            footings(k, W, D, False); q4 = math.pi / 2; f, g = -.6 + D / 2, s * W * .3; col = (.42, .41, .39)
+            footings(k, W, D, False); q4 = math.pi / 2; f, g = -.6 + D / 2, s * W * .3; col = BLOCK
             sides = [(turn(0, .6, f), W, [(-s * W * .28, .12, W * .36, 2.3, "hole"), (s * W * .04, 0, 1.15, 2.4, "hole"), (g, 0, W * .3, 2.35, "hole")]), (turn(0, .6, -.6 - D / 2, 2 * q4), W, [(q * W, .8, W * .17, 1.4, "hole") for q in (-.32, 0, .32)])] + [(turn(sg * W / 2, .6, -.6, sg * q4), D, [(-.24 * D, .8, D * .2, 1.4, "hole"), (.22 * D, .8, D * .2, 1.4, "hole")]) for sg in (1, -1)]
             for t, l, ops in sides: k.within(t, lambda: (facade(k, l, 2.95, ops, col, "block"), k.within(turn(0, 0, -.15, math.pi), lambda: facade(k, l - .3, 2.95, [(-o[0], *o[1:]) for o in ops], col, "block", 0))))
             k.box("block", col, 0, .6, -.8, .15, 2.95, D - .4); k.box("concrete", CONC, 0, 3.55, -.2, W + .8, .26, D + 1.5); scaffold(k, W, D, None, (2.2, 4.3), 5.4)
@@ -299,7 +300,14 @@ for p in PLOTS.values():
             for _ in range(5): tree(m, rnd.choice(["grass", "grass", "shrub"]), U(-.42, .42) * w, U(-.42, .42) * d, U(.7, 1.3))
             if r() < .3: tree(m, rnd.choice(["mango_a", "banana", "mango_b"]), rnd.choice((-1, 1)) * w * .36, -d * .36, .7)
         for _ in range(9): e_ = rnd.choice((-1, 1)); tree(m, "grass", e_ * w * U(.44, .48), U(-.46, .46) * d, U(.5, 1))
-k.m = Matrix()
+k.m = Matrix(); rnd2 = random.Random(3)
+def loose(x0, x1, z0, z1, n, a=.05, b=.2):
+    for _ in range(n):
+        x, z = rnd2.uniform(x0, x1), rnd2.uniform(z0, z1) - 0; h = a + (b - a) * rnd2.random() ** 3; c = rnd2.uniform(.6, 1.15); m = turn(x, G0 - h * .2, z, rnd2.uniform(0, 6)); t = (.34 * c, .3 * c, .25 * c) if rnd2.random() < .6 else (.3 * c, .16 * c, .1 * c)
+        q = [m @ V3((sx * h * rnd2.uniform(.5, .8), 0, sz * h * rnd2.uniform(.4, .7))) for sx, sz in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; top = [v.lerp(m @ V3((0, 0, 0)), .35) + V3((0, h * rnd2.uniform(.5, .8), 0)) for v in q]
+        for i in range(4): j = (i + 1) % 4; k.face(L["concrete"], t, (q[i], q[j], top[j], top[i]), .5)
+        k.face(L["concrete"], t, top, .5)
+for a in ((-19, -5, -3, 11, 70), (-31, -15, 14, 30, 60), (14, 30, -10, 8, 60), (18, 34, 12, 28, 40), (30, 46, -10, 6, 40), (-4, 12, -8.2, -6.6, 24), (0, 14, 10.5, 14, 30)): loose(*a)
 f15 = PLOTS[15]; m15 = frame_of(f15); front15 = m15 @ V3((0, 0, f15["d"] / 2)); ROADS = ((286, 362), (694, 770))
 for a, b in ROADS:
     x, i = 340, 0
@@ -310,52 +318,59 @@ for a, b in ROADS:
         if math.hypot(t[0] - front15.x, t[1] - front15.z) > 13 and r() > .2: tree(Matrix.Translation((0, -.12, 0)), rnd.choice(["mango_b", "palm_a", "mango_a", "palm_b", "ashoka"]), t[0], t[1], .85)
         x += 118; i += 1
 
+rnd3 = random.Random(8)
+def weeds(x0, x1, z0, z1, n, grp="e", lo=.5, hi=1.15):
+    for _ in range(n): x, z = rnd3.uniform(x0, x1), rnd3.uniform(z0, z1); TREES.append(dict(k="grass" if rnd3.random() > .06 else "shrub", p=[round(x, 2), G0, round(z, 2)], s=round(rnd3.uniform(lo, hi), 2), a=round(rnd3.uniform(0, 6.28), 2), g=grp))
+for a in ((-19, -4, -4, 12, 60), (-31, -14, 13, 31, 60), (19, 33, 12, 28, 45), (30, 47, -11, 6, 45), (-2, 14, 10.8, 13.4, 24)): weeds(*a)
+for t in range(26): x = 640 + t * 24; v = on_road(x + rnd3.uniform(-8, 8), rnd3.choice((284, 364)) ); weeds(v[0] - .4, v[0] + .4, v[1] - .5, v[1] + .5, 2, "e", .4, .8)
+weeds(-1.5, 13, -5.5, 8, 34, "w15", .4, .9)
 # ---------------------------------------------------------------- plot 15, in the order it is built. anim = (from, over, gone at, foot | -drop)
 W, D = f15["w"] * .62, f15["d"] * .48; f = -.6 + D / 2; s = -1; k = p15; k.m = m15; ALWAYS = (-1, 0, 9, 0); q4 = math.pi / 2; pw, pd = f15["w"], f15["d"]
 def an(t, dur, foot=None, drop=None, gone=9): k.anim = (t, dur, gone, foot if drop is None else -drop)
 BW, BD = W, D; LINES = [(-BW / 2, BW / 2, "x", f - .075), (-BW / 2, BW / 2, "x", -.6 - BD / 2 + .075), (-.6 - BD / 2, f, "z", -BW / 2 + .075), (-.6 - BD / 2, f, "z", BW / 2 - .075), (-.6 - BD / 2, f, "z", W * .13)]
-an(-1, 0, 0, gone=.97)
 for x in (-1, 1):  # Setting out: pegs, profile boards and string round the house to come.
     for z in (-1, 1):
-        X, Z = x * (W / 2 + .75), -.6 + z * (D / 2 + .75)
+        an(.008 + .011 * ((x > 0) * 2 + (x * z > 0)), .012, drop=.9, gone=.97); X, Z = x * (W / 2 + .75), -.6 + z * (D / 2 + .75)
         for a, b in ((0, 0), (.7, 0), (0, .7)): k.box("wood", (.5, .36, .22), X + x * (a - .35), G0 - .1, Z + z * (b - .35), .06, .72, .06)
         k.box("wood", (.55, .4, .25), X, G0 + .46, Z - z * .35, .8, .1, .025); k.box("wood", (.55, .4, .25), X - x * .35, G0 + .46, Z, .025, .1, .8)
-for a, b, ax, c in LINES[:4]:
+for i, (a, b, ax, c) in enumerate(LINES[:4]):
+    an(.056 + .008 * i, .008, drop=.4, gone=.97)
     for o in (-.3, .3): k.box("plain", (.9, .85, .6), 0 if ax == "x" else c + o, G0 + .57, c + o if ax == "x" else (a + b) / 2, W + 1.6 if ax == "x" else .012, .012, .012 if ax == "x" else D + 1.6, .4)
 an(.4, .16, 0)
-for i, (a, b, ax, c) in enumerate(LINES): k.box("concrete", (.36, .355, .34), (a + b) / 2 if ax == "x" else c, G0 - (.66 if ax == "x" else .664), c if ax == "x" else (a + b) / 2, b - a + .5 if ax == "x" else .56, .26, .56 if ax == "x" else b - a + .5)
+for i, (a, b, ax, c) in enumerate(LINES): k.box("concrete", WET, (a + b) / 2 if ax == "x" else c, G0 - (.66 if ax == "x" else .664), c if ax == "x" else (a + b) / 2, b - a + .5 if ax == "x" else .56, .26, .56 if ax == "x" else b - a + .5)
 COLS = [(x * (W / 2 - .12), -.6 + z * (D / 2 - .12)) for x in (-1, -.34, .34, 1) for z in (-1, 0, 1)]
 for i, (x, z) in enumerate(COLS): an(.5 + i * .012, .1, drop=1.8, gone=9); starter(k, x, G0 - .4, z, 1.95, False)
 an(.62, .14, 0)
-for a, b, ax, c in LINES: k.box("concrete", (.4, .39, .37), (a + b) / 2 if ax == "x" else c, G0 - .4, c if ax == "x" else (a + b) / 2, b - a if ax == "x" else .24, .42, .24 if ax == "x" else b - a)
-an(.78, .16, 0); k.box("concrete", (.44, .43, .41), 0, G0 - .02, -.4, W + 1.4, .3, D + 1.9)
+for a, b, ax, c in LINES: k.box("block", BLOCK, (a + b) / 2 if ax == "x" else c, G0 - .4, c if ax == "x" else (a + b) / 2, b - a if ax == "x" else .24, .42, .24 if ax == "x" else b - a)
+an(.78, .16, 0); k.box("concrete", WET, 0, G0 - .02, -.4, W + 1.4, .3, D + 1.9)
 for i in range(4): an(.8 + i * .03, .1, drop=1.2, gone=2.95); blocks_stack(k, W / 2 + 1.7, D / 2 - .5 - i * 1.5, 2, 5, 6, U(-.06, .06))
 an(.12, .3, G0 - .03, gone=2.95); heap(k, -W / 2 - 1.9, D / 2 + .6, 1.35, .85, (.55, .45, .32))
 an(.85, .1, drop=1, gone=2.95); mixer(k, -W / 2 - 1.7, D / 2 - 2.2, .5)
 # Concrete columns and the ring beam inside the blockwork.
-for i, (x, z) in enumerate(COLS): an(1.12 + i * .012, .42, .6); k.box("concrete", (.45, .44, .42), x, .6, z, .235, 2.95, .235)
+for i, (x, z) in enumerate(COLS): an(1.12 + i * .012, .42, .6); k.box("concrete", DRY, x, .6, z, .235, 2.95, .235)
 WALLSET = []
 def bwall(name, m, l, h, ops, t0, t1):
     """A wall laid block by block on the page; here it is one plain sheet each side, for the light."""
-    k.anim = (t1, 0, 9, 0); k.within(m, lambda: (facade(k, l, h, ops, (.41, .4, .38), "block", .15, chart=True), k.within(turn(0, 0, -.15, math.pi), lambda: facade(k, l, h, [(-o[0], *o[1:]) for o in ops], (.41, .4, .38), "block", 0, chart=True)))); g = m15 @ m; o = g @ V3((0, 0, 0)); x = (g @ V3((1, 0, 0))) - o; WALLSET.append(dict(o=[round(q, 3) for q in o], x=[round(x.x, 4), round(x.z, 4)], l=round(l, 3), h=h, ops=[[round(q, 3) for q in o_[:4]] for o_ in ops], t=[t0, t1], c=[k.n - 1, k.n]))
+    k.anim = (t1, 0, 9, 0); k.within(m, lambda: (facade(k, l, h, ops, BLOCK, "block", .15, chart=True), k.within(turn(0, 0, -.15, math.pi), lambda: facade(k, l, h, [(-o[0], *o[1:]) for o in ops], BLOCK, "block", 0, chart=True)))); g = m15 @ m; o = g @ V3((0, 0, 0)); x = (g @ V3((1, 0, 0))) - o; WALLSET.append(dict(o=[round(q, 3) for q in o], x=[round(x.x, 4), round(x.z, 4)], l=round(l, 3), h=h, ops=[[round(q, 3) for q in o_[:4]] for o_ in ops], t=[t0, t1], c=[k.n - 1, k.n]))
 def H_(ops): return [(*o[:4], "hole") for o in ops]
-GF = [(-s * W * .28, .12, W * .36, 2.3), (s * W * .04, 0, 1.15, 2.4), (s * W * .3, 0, W * .3, 2.35)]
-bwall("gf", turn(0, .6, f), W, 2.95, H_(GF), 1.02, 1.6); bwall("gb", turn(0, .6, -.6 - D / 2, 2 * q4), W, 2.95, H_([(q * W, .8, W * .17, 1.4) for q in (-.32, 0, .32)]), 1.0, 1.58)
-for sg in (1, -1): bwall("gs", turn(sg * W / 2, .6, -.6, sg * q4), D, 2.95, H_([(-.24 * D, .8, D * .2, 1.4), (.22 * D, .8, D * .2, 1.4)]), 1.01, 1.59)
-bwall("gi", turn(W * .13, .6, -.6, q4), D - .3, 2.95, H_([(.2 * D, 0, .95, 2.2)]), 1.05, 1.6)
-an(1.56, .08, drop=.8); [k.box("concrete", (.43, .42, .4), o[0], .6 + o[1] + o[3], f - .075, o[2] + .4, .2, .17) for o in GF]
+C1, C2 = 2.95 / 13, 2.73 / 12  # one course of blocks, downstairs and upstairs
+GF = [(-s * W * .28, C1, W * .36, 9 * C1), (s * W * .04, 0, 1.15, 10 * C1), (s * W * .3, 0, W * .3, 10 * C1)]
+bwall("gf", turn(0, .6, f), W, 2.95, H_(GF), 1.02, 1.6); bwall("gb", turn(0, .6, -.6 - D / 2, 2 * q4), W, 2.95, H_([(q * W, 4 * C1, W * .17, 6 * C1) for q in (-.32, 0, .32)]), 1.0, 1.58)
+for sg in (1, -1): bwall("gs", turn(sg * W / 2, .6, -.6, sg * q4), D, 2.95, H_([(-.24 * D, 4 * C1, D * .2, 6 * C1), (.22 * D, 4 * C1, D * .2, 6 * C1)]), 1.01, 1.59)
+bwall("gi", turn(W * .13, .6, -.6, q4), D - .3, 2.95, H_([(.2 * D, 0, .95, 10 * C1)]), 1.05, 1.6)
+an(1.56, .08, drop=.8); [k.box("concrete", DRY, o[0], .6 + o[1] + o[3], f - .075, o[2] + .4, .2, .17) for o in GF]
 an(1.6, .1, 0, gone=2.3)
 for i in range(5):
     for z in (D / 2 + .3, -D / 2 - 1.4): k.tube("wood", (.45, .33, .2), (-W / 2 + W * i / 4, .4, z), (-W / 2 + W * i / 4, 3.5, z), .05, None, 6)
 an(1.62, .1, drop=.7, gone=2.3); k.box("wood", (.5, .38, .24), 0, 3.47, -.2, W + 1.0, .07, D + 1.7)
-an(1.7, .16, 3.55); k.box("concrete", (.45, .44, .42), 0, 3.55, -.2, W + .86, .27, D + 1.56)
+an(1.7, .16, 3.55); k.box("concrete", WET, 0, 3.55, -.2, W + .86, .27, D + 1.56)
 U_, V_, cx, uf = W * .7, D * .84, -s * W * .1, -.4 + D * .42
 UC = [(cx + x * (U_ / 2 - .12), -.4 + z * (V_ / 2 - .12)) for x in (-1, 0, 1) for z in (-1, 1)]
-for i, (x, z) in enumerate(UC): an(1.82 + i * .01, .1, drop=1.5); starter(k, x, 3.82, z, 3.25, False); an(1.95 + i * .012, .38, 3.82); k.box("concrete", (.45, .44, .42), x, 3.82, z, .235, 2.73, .235)
-UF = [(-s * U_ * .2, .1, U_ * .46, 2.3)]
-bwall("uf", turn(cx, 3.82, uf), U_, 2.73, H_(UF), 1.88, 2.38); bwall("ub", turn(cx, 3.82, -.4 - V_ / 2, 2 * q4), U_, 2.73, H_([(q * U_, .75, U_ * .22, 1.4) for q in (-.24, .24)]), 1.86, 2.36)
-for sg in (1, -1): bwall("us", turn(cx + sg * U_ / 2, 3.82, -.4, sg * q4), V_, 2.73, H_([(-.24 * V_, .75, V_ * .2, 1.4), (.22 * V_, .75, V_ * .2, 1.4)]), 1.87, 2.37)
-an(2.34, .06, drop=.8); k.box("concrete", (.43, .42, .4), cx - s * U_ * .2, 6.22, uf - .075, U_ * .46 + .4, .2, .17)
+for i, (x, z) in enumerate(UC): an(1.82 + i * .01, .1, drop=1.5); starter(k, x, 3.82, z, 3.25, False); an(1.95 + i * .012, .38, 3.82); k.box("concrete", DRY, x, 3.82, z, .235, 2.73, .235)
+UF = [(-s * U_ * .2, C2, U_ * .46, 9 * C2)]
+bwall("uf", turn(cx, 3.82, uf), U_, 2.73, H_(UF), 1.88, 2.38); bwall("ub", turn(cx, 3.82, -.4 - V_ / 2, 2 * q4), U_, 2.73, H_([(q * U_, 4 * C2, U_ * .22, 6 * C2) for q in (-.24, .24)]), 1.86, 2.36)
+for sg in (1, -1): bwall("us", turn(cx + sg * U_ / 2, 3.82, -.4, sg * q4), V_, 2.73, H_([(-.24 * V_, 4 * C2, V_ * .2, 6 * C2), (.22 * V_, 4 * C2, V_ * .2, 6 * C2)]), 1.87, 2.37)
+an(2.34, .06, drop=.8); k.box("concrete", DRY, cx - s * U_ * .2, 3.82 + 10 * C2, uf - .075, U_ * .46 + .4, .2, .17)
 scaffold(k, W, D, None, times=[(1.1, .14, 2.95, G0), (1.42, .14, 2.92, 2.2), (1.85, .14, 2.88, 4.3), (2.15, .1, 2.84, 6.2)])
 an(1.5, .1, drop=.6, gone=1.95); blocks_stack(k, -W * .2, f + 1.8, 1, 2, 2)
 # Roof: wall plate, rafters one after another, battens, sheets laid across.
@@ -371,22 +386,22 @@ def roof():
 roof(); RAWEND = len(k.F)
 # Finish: plaster climbs the blockwork, then windows, boards, paint, yard, planting, lamps.
 def finish():
-    wall = (.8, .785, .74); e = .03
+    wall = (.82, .775, .68); e = .03
     def skin(m, l, h, ops, t, fr=True): an(t, .16, .6 if h > 2.9 else 3.82); k.within(m @ Matrix.Translation((0, 0, e)), lambda: facade(k, l + 2 * e, h, ops, wall, th=.17, lit=1))
     g0 = len(k.glass)
-    skin(turn(0, .6, f), W, 2.95, [(*GF[0], "win"), (*GF[1], "door"), (*GF[2], "garage")], 2.95); skin(turn(0, .6, -.6 - D / 2, 2 * q4), W, 2.95, [(q * W, .8, W * .17, 1.4, "win") for q in (-.32, 0, .32)], 2.93)
-    for sg in (1, -1): skin(turn(sg * W / 2, .6, -.6, sg * q4), D, 2.95, [(-.24 * D, .8, D * .2, 1.4, "win"), (.22 * D, .8, D * .2, 1.4, "win")], 2.94)
-    skin(turn(cx, 3.8, uf), U_, 2.75, [(*UF[0], "win")], 2.86); skin(turn(cx, 3.8, -.4 - V_ / 2, 2 * q4), U_, 2.75, [(q * U_, .75, U_ * .22, 1.4, "win") for q in (-.24, .24)], 2.84)
-    for sg in (1, -1): skin(turn(cx + sg * U_ / 2, 3.8, -.4, sg * q4), V_, 2.75, [(-.24 * V_, .75, V_ * .2, 1.4, "win"), (.22 * V_, .75, V_ * .2, 1.4, "win")], 2.85)
+    skin(turn(0, .6, f), W, 2.95, [(*GF[0], "win"), (*GF[1], "door"), (*GF[2], "garage")], 2.95); skin(turn(0, .6, -.6 - D / 2, 2 * q4), W, 2.95, [(q * W, 4 * C1, W * .17, 6 * C1, "win") for q in (-.32, 0, .32)], 2.93)
+    for sg in (1, -1): skin(turn(sg * W / 2, .6, -.6, sg * q4), D, 2.95, [(-.24 * D, 4 * C1, D * .2, 6 * C1, "win"), (.22 * D, 4 * C1, D * .2, 6 * C1, "win")], 2.94)
+    skin(turn(cx, 3.82, uf), U_, 2.73, [(*UF[0], "win")], 2.86); skin(turn(cx, 3.82, -.4 - V_ / 2, 2 * q4), U_, 2.73, [(q * U_, 4 * C2, U_ * .22, 6 * C2, "win") for q in (-.24, .24)], 2.84)
+    for sg in (1, -1): skin(turn(cx + sg * U_ / 2, 3.82, -.4, sg * q4), V_, 2.73, [(-.24 * V_, 4 * C2, V_ * .2, 6 * C2, "win"), (.22 * V_, 4 * C2, V_ * .2, 6 * C2, "win")], 2.85)
     k.glass[g0:] = [(*g[:5], (3.12, .1, 9, g[5][3])) for g in k.glass[g0:]]
-    an(3.0, .1, 3.5); k.box("plaster", (.74, .725, .69), 0, 3.52, -.2, W + .96, .34, D + 1.66); an(3.0, .1, 6.5); a, b = rw + .1, rd + .1
+    an(3.0, .1, 3.5); k.box("plaster", (.76, .71, .61), 0, 3.52, -.2, W + .96, .34, D + 1.66); an(3.0, .1, 6.5); a, b = rw + .1, rd + .1
     for z in (-1, 1): k.box("plaster", wall, cx, 6.5, -.2 + z * b / 2, a, .75, .14)
     for x in (-1, 1): k.box("plaster", wall, cx + x * a / 2, 6.5, -.2, .14, .75, b)
     x = cx + s * U_ * .28; w = U_ * .34
     for i in range(16): an(3.1 + i * .008, .06, 3.86); k.box("wood", TIMBER, x - w / 2 + w * (i + .5) / 16, 3.86, uf + .09, w / 16 * .6, 2.6, .1)
     an(3.05, .1, .55); k.box("paver", (.42, .39, .36), 0, .58, -.3, W + 1.5, .05, D + 2.1); an(3.15, .1, 3.86); rail(k, cx - s * .2, 3.86, f + .72, U_); rail(k, s * (W / 2 + .1), 3.86, -.2, 0, D * .9)
-    an(3.15, .12, .6); [k.box("concrete", SLAB, q * W * .47, .6, f + .72, .24, 2.95, .24) for q in (-1, 1)]; an(3.2, .1, drop=1); solar(k, cx, 6.95, -.9, 4); tank(k, s * W * .38, 3.86, -1.7, .4)
-    an(3.05, .25, G0 - .05); yard(k, pw, pd, s, True); an(3.4, .2, drop=0)
+    an(3.15, .12, .6); [k.box("concrete", SLAB, q * W * .47, .6, f + .72, .24, 2.95, .24) for q in (-1, 1)]; an(3.0, .12, drop=1); solar(k, cx, 6.95, -.9, 4); tank(k, s * W * .38, 3.86, -1.7, .4)
+    an(3.05, .25, G0 - .05); yard(k, pw, pd, s, True, None); an(3.4, .2, drop=0)
     for q in (-.34, -.1, .14, .38): k.light((1, .62, .3), q * W, 3.5, f + .45, .14, .02, .14)
     k.light((1, .62, .3), s * W * .04 + .85, 2.3, f + .09, .12, .3, .1)
 finish(); k.glow[:] = [(g[0], g[1], (3.45, .3, 9, -.001)) for g in k.glow]
@@ -488,7 +503,7 @@ def surface(i, name):
     big = x.noise(.55, 5, P); fine = x.noise(5, 5, P)
     if i in (0, 1, 2, 9):  # Red dust thrown up from the ground, rain streaks from above, uneven paint.
         lift = x.math("ADD", H, x.math("MULTIPLY", big, -.9)); dust = x.math("SUBTRACT", 1.0, x.ramp(lift, -.1, .75)); col = x.mix(x.math("MULTIPLY", dust, (.6, .5, .12, 0, 0, 0, 0, 0, 0, .1)[i]), col, (.3, .13, .07))
-        mp = x.new("Mapping"); x.t.links.new(P, mp.inputs[0]); mp.inputs["Scale"].default_value = (3.2, 3.2, .16); st = x.ramp(x.noise(1.4, 6, mp.outputs[0], .65), .52, .78); col = x.mix(x.math("MULTIPLY", st, .3 if i == 0 else .42), col, (.13, .115, .09)); col = x.mix(.5, col, x.mix(1.0, col, x.mix(big, (.72, .7, .68), (1.2, 1.2, 1.2)), "MULTIPLY"))
+        mp = x.new("Mapping"); x.t.links.new(P, mp.inputs[0]); mp.inputs["Scale"].default_value = (3.2, 3.2, .16); nz = x.t.nodes.new("ShaderNodeSeparateXYZ"); x.t.links.new(g.outputs["Normal"], nz.inputs[0]); up = x.ramp(x.math("ABSOLUTE", nz.outputs[2]), .3, .7); st = x.math("MULTIPLY", x.ramp(x.noise(1.4, 6, mp.outputs[0], .65), .52, .78), x.math("SUBTRACT", 1.0, up)); col = x.mix(x.math("MULTIPLY", st, .3 if i == 0 else .42), col, (.13, .115, .09)); col = x.mix(.5, col, x.mix(1.0, col, x.mix(big, (.84, .83, .81), (1.12, 1.12, 1.12)), "MULTIPLY"))
     if i in (6, 7, 8): st = x.ramp(x.noise(.9, 7, P, .65), .45, .75); col = x.mix(x.math("MULTIPLY", st, .5), col, (.1, .06, .04)); col = x.mix(.6, col, x.mix(1.0, col, x.mix(fine, (.6, .6, .6), (1.35, 1.32, 1.3)), "MULTIPLY"))
     if i == 4: col = x.mix(.7, col, x.mix(1.0, col, x.mix(big, (.55, .5, .5), (1.4, 1.4, 1.35)), "MULTIPLY"))
     x.t.links.new(col, x.b.inputs["Base Color"]); x.b.inputs["Roughness"].default_value = ROUGH[i]; return m
@@ -514,12 +529,14 @@ def paint(rect, px, detail):
     """Red = grass, green = white lime, blue = worn or wheel-marked."""
     X, Z, W_, D_ = rect; S_ = px / W_; H = int(px * D_ / W_); im = Image.new("RGB", (px, H), (120, 0, 0)); g, lime, worn = [Image.new("L", (px, H), c) for c in (150, 0, 0)]; q = lambda p: ((p[0] - X) * S_, (p[1] - Z) * S_); dg, dl, dw = map(ImageDraw.Draw, (g, lime, worn))
     if detail:
-        for p in PLOTS.values(): dg.polygon([q(c) for c in p["c"]], dict(S=235, A=128, H=215, U=40, R=60)[p["st"]])
+        for p in PLOTS.values(): dg.polygon([q(c) for c in p["c"]], dict(S=235, A=112, H=205, U=30, R=52)[p["st"]])
         for a, b in ROADS:
             for y in (a - 5, b + 5): dg.line([q(on_road(-900, y)), q(on_road(2800, y))], 40, int(.8 * S_))
             y = (a + b) / 2
             for x in range(300, 1700, 40): dl.line([q(on_road(x, y)), q(on_road(x + 18, y))], 190, max(1, int(.13 * S_)))
             for o in (-17, -9, 9, 17): dw.line([q(on_road(-900, y + o)), q(on_road(2800, y + o))], 120, int(.32 * S_))
+        for path in ([(-34, -9.5), (-21, -3), (-9, 7), (-3, 13.5)], [(-21, 14), (-14, 7), (-7.5, -4.5)], [(17, 13), (27, 21), (31, 30)], [(33, -7), (41, 2), (52, 9)], [(-30, 14), (-24, 24), (-26, 33)]):  # Short cuts people take over empty plots
+            dg.line([q(v) for v in path], 0, int(1.0 * S_), "curve"); dw.line([q(v) for v in path], 95, int(.5 * S_), "curve")
         for p in PLOTS.values():
             if p["st"] in "UR": m = frame_of(p); dw.line([q(((m @ V3(v)).x, (m @ V3(v)).z)) for v in ((2, 0, 9), (1.5, 0, 5), (3, 0, 3))], 200, int(2.4 * S_)); dg.line([q(((m @ V3(v)).x, (m @ V3(v)).z)) for v in ((2, 0, 9), (1.5, 0, 5))], 10, int(2.6 * S_))
             if p["st"] in "AH": m = frame_of(p); a = [U(-4, 4) for _ in range(4)]; [dw.line([q(((m @ V3(v)).x, (m @ V3(v)).z)) for v in ((a[0] + o, 0, 8), (a[1] + o, 0, 3), (a[2] + o, 0, -2), (a[3] + o, 0, -8))], 150, int(.3 * S_), "curve") for o in (-.75, .75)]
@@ -544,8 +561,8 @@ def ground_mat(name, rect, paintpx, mode):
     if mode == "road":
         a = x.mix(1.0, tex(3, METRES[3]), (.062, .062, .066), "MULTIPLY"); a = x.mix(x.ramp(big, .42, .62), a, x.mix(1.0, a, (.62, .62, .66), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", Wo, .55), a, x.mix(1.0, a, (.6, .6, .62), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", x.ramp(mid, .55, .75), .5), a, (.16, .085, .055)); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .3, .55)), a, (.55, .54, .5)); rough = .6
     else:
-        e = x.mix(1.0, tex(4, METRES[4]), (.2, .128, .088), "MULTIPLY"); e = x.mix(x.ramp(mid, .35, .7), e, x.mix(1.0, e, (1.45, 1.4, 1.3), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
-        gr = x.mix(1.0, tex(5, METRES[5]), (.062, .086, .03), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), 1.5), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", small, .5), .7)))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .42, .62), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
+        e = x.mix(1.0, tex(4, METRES[4]), (.23, .135, .082), "MULTIPLY"); e = x.mix(x.ramp(small, .35, .7), e, x.mix(1.0, e, (1.3, 1.27, 1.2), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
+        gr = x.mix(1.0, tex(5, METRES[5]), (.062, .086, .03), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); tuft = x.noise(19, 5, P, .7); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), .55), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), .7), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", small, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", tuft, .5), 1.5))))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .46, .6), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
     x.t.links.new(col, x.b.inputs["Base Color"]); x.b.inputs["Roughness"].default_value = rough; return m
 LC_, LS_ = math.cos(LEAN), math.sin(LEAN)
 def along(rect):
@@ -618,12 +635,15 @@ def plants(show15=False, hi=True):
     if not f_.exists(): print("no plants yet"); return
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(f_)); [PLANTS.setdefault(o.name.split(".")[0], o.data) for o in bpy.data.objects if o not in old]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in old]
     for t in TREES:
-        if t["g"] == "15" and not show15: continue
+        if t["g"] == "15" and not show15 or t["g"] == "w15" and show15 is not None: continue
         o = bpy.data.objects.new("plant", PLANTS[t["k"]]); o.location = (t["p"][0], -t["p"][2], t["p"][1]); o.rotation_euler = (0, 0, t["a"]); o.scale = (t["s"],) * 3; sc.collection.objects.link(o)
 def daylight():
-    """The sun has just gone: a wide warm glow low in the west, blue overhead."""
-    b = sky("qwantani_dusk_2_puresky", "4k", .46, 200, (.6, .78, 1.3)); d = bpy.data.lights.new("sun", "SUN"); d.energy = .62; d.angle = R(16); d.color = (1, .5, .25); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-62, -26, 24), (0, 0, 0))
-    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 1500; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
+    """sun: low sun and open sky, clear long shadows. lamp: only street lamps, windows and house lights."""
+    if A_.light == "lamp":
+        w = sc.world or bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; [setattr(q.inputs[1], "default_value", 0) for q in w.node_tree.nodes if q.type == "BACKGROUND"]
+        for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 1500; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
+        return
+    sky("qwantani_dusk_2_puresky", "4k", .5, 238, (.8, .9, 1.12)); d = bpy.data.lights.new("sun", "SUN"); d.energy = 2.3; d.angle = R(4); d.color = (1, .6, .33); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-60, 16, 24), (0, 0, 0))
 def visible(b): return [i for i, q in enumerate(p15.F) if q[3][0] <= b < q[3][2]]
 def town_objs(uvs=None):
     obs = [(build(f"town{i}", town.F[a:b], uvs[a:b] if uvs else None), lights(f"tl{i}", town.glass[c:d], [])) for i, (a, b, c, d) in enumerate(TOWN)]; used = set()
@@ -638,7 +658,7 @@ def town_objs(uvs=None):
 ATL = dict(homes=4096, town=1024, p15=2048)
 def scene(b, near_uv=None, p15uv=None, gmap="near", with_town=True):
     """Everything as it stands when plot 15 is built as far as b."""
-    daylight(); H = build("homes", near.F, near_uv); lights("hl", near.glass, near.glow); idx = visible(b); P = build("p15", [p15.F[i] for i in idx], [p15uv[i] for i in idx] if p15uv else None); lights("pl", [g for g in p15.glass if g[5][0] <= b], [g for g in p15.glow if g[2][0] <= b]); plants(b > 3.5)
+    daylight(); H = build("homes", near.F, near_uv); lights("hl", near.glass, near.glow) if A_.light == "lamp" or J == "look" else lights("hl", [(*g[:4], 0, g[5]) for g in near.glass], []); idx = visible(b); LAMPED = A_.light == "lamp"; P = build("p15", [p15.F[i] for i in idx], [p15uv[i] for i in idx] if p15uv else None); lights("pl", [g if LAMPED else (*g[:4], 0, g[5]) for g in p15.glass if g[5][0] <= b], [g for g in p15.glow if g[2][0] <= b and LAMPED]); plants(b > 3.5)
     t = town_objs() if with_town else None; st = 0 if b < .1 else 1 if b < .7 else 2 if b < 3 else 3; G = ground15(1.0 if st == 1 else 0, st); E, *_ = ground(NEAR if gmap == "near" else FAR, 4096 if gmap == "near" else 1024, gmap == "near"); return H, P, G, E, t
 
 def export():
@@ -675,19 +695,19 @@ def export():
     Image.fromarray(np.concatenate(st).astype("u1")).save(OUT / "detail.png")
     for o in obs: print(o.name, len(o.data.vertices), "verts", sum(len(p.vertices) - 2 for p in o.data.polygons), "tris")
 
-SHOTS = [((-31, 45, 74), (2, 0, -3), 0), ((-15, 42, 46), (6, 0, 1), 0), ((-22, 32, 36), (6, 0, 1), 0), ((-27, 27, 29), (6, 0, 1), 0), ((-30, 25, 21), (6, .5, 1), 0), ((-32, 23, 3), (6, 1, 0), 1), ((-27, 16.5, -17), (6, 2, 0), 2.45), ((-13, 8.5, -26), (6, 2.7, 0), 4), ((-31, 24, 12), (6, .7, .5), .55), ((-30, 20, -7), (6, 1.5, 0), 1.45)]
-J, S, PX = A_.job, A_.spp, A_.px
+SHOTS = [((38, 10, 17), (8, 3.5, 2), 0), ((-15, 42, 46), (6, 0, 1), 0), ((-22, 32, 36), (6, 0, 1), 0), ((-27, 27, 29), (6, 0, 1), 0), ((-30, 25, 21), (6, .5, 1), 0), ((-32, 23, 3), (6, 1, 0), 1), ((-27, 16.5, -17), (6, 2, 0), 2.45), ((-13, 8.5, -26), (6, 2.7, 0), 4), ((-31, 24, 12), (6, .7, .5), .55), ((-30, 20, -7), (6, 1.5, 0), 1.45)]
+J, S, PX = A_.job, A_.spp, A_.px; TAG = "-l" if A_.light == "lamp" else ""
 if J == "geo": export()
 elif J in ("ground", "far"):
-    r_ = NEAR if J == "ground" else FAR; *_, E, _t = scene(0, gmap="near" if J == "ground" else "far"); save(arr(bake(E, "along" if J == "ground" else "plan", PX, int(PX * r_[3] / r_[2]), S, J)), J)
-elif J == "homes": uv, _ = pack(near.F, ATL["homes"]); H, *_ = scene(0, uv); save(arr(bake(H, "macro", PX, PX, S, J)), J)
+    r_ = NEAR if J == "ground" else FAR; *_, E, _t = scene(0, gmap="near" if J == "ground" else "far"); save(arr(bake(E, "along" if J == "ground" else "plan", PX, int(PX * r_[3] / r_[2]), S, J)), J + TAG)
+elif J == "homes": uv, _ = pack(near.F, ATL["homes"]); H, *_ = scene(0, uv); save(arr(bake(H, "macro", PX, PX, S, J)), J + TAG)
 elif J == "town":
     uv, _ = pack(town.F, ATL["town"]); daylight(); plants(); ground(FAR, 1024, False); im = 0
     for o, _l in town_objs(uv): im = np.maximum(im, arr(bake(o, "macro", PX, PX, S, J)))
     save(im, J)
 elif J == "p15":  # --part 1 = as built at footings, 2 = walls up, 4 = finished. Each fills its own patches; the packer joins them.
-    uv, _ = pack(p15.F, ATL["p15"]); b = dict(a=.6, b=1.0, f=1.68, c=2.45, d=2.8, e=4.0)[A_.part]; _, P, *_ = scene(b, None, uv); save(arr(bake(P, "macro", PX, PX, S, J)), f"p15{A_.part}")
-elif J == "g15": b = [0, .6, 2.45, 4][int(A_.part)]; _, _, G, *_ = scene(b); save(arr(bake(G, "plan", PX, PX, S, J)), f"g15{A_.part}")
+    uv, _ = pack(p15.F, ATL["p15"]); b = dict(a=.6, b=1.0, f=1.68, c=2.45, d=2.8, e=4.0)[A_.part]; _, P, *_ = scene(b, None, uv); save(arr(bake(P, "macro", PX, PX, S, J)), f"p15{A_.part}{TAG}")
+elif J == "g15": b = [0, .6, 2.45, 4][int(A_.part)]; _, _, G, *_ = scene(b); save(arr(bake(G, "plan", PX, PX, S, J)), f"g15{A_.part}{TAG}")
 elif J == "env":
     daylight(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.name.startswith("lamp")]; plane(900, mat("g", (.09, .055, .035), .9)); c = camera(35, 8); c.data.type = "PANO"; c.data.panorama_type = "EQUIRECTANGULAR"; c.data.dof.use_dof = False; c.location = (0, 0, 6); c.rotation_euler = (R(90), 0, 0)
     sc.render.resolution_x, sc.render.resolution_y = 2048, 1024; sc.cycles.samples = S; sc.view_settings.view_transform = "Raw"; sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.filepath = str(OUT / "env.exr"); bpy.ops.render.render(write_still=True); im = bpy.data.images.load(str(OUT / "env.exr")); im.colorspace_settings.name = "Non-Color"; save(arr(im), "env"); (OUT / "env.exr").unlink()
