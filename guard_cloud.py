@@ -8,7 +8,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.rende
 for k in ("volume_biased",):  # newer versions march without steps unless told
     if hasattr(c, k): setattr(c, k, True)
 w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1. if kind == "sky" else 0.
-TOP, R = 95., 2600.
+TOP, R = 95., 6000.
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, TOP / 2 - 60)); o = bpy.context.object; o.scale = (R * 2, R * 2, TOP + 120)
 m = bpy.data.materials.new("c"); m.use_nodes = True; t = m.node_tree; N = t.nodes; N.clear(); L = t.links.new
 def node(kind, **k):
@@ -29,10 +29,10 @@ big = node("TexNoise"); big.inputs["Scale"].default_value = .0022; big.inputs["D
 h = math2("MULTIPLY", math2("SUBTRACT", big.outputs["Fac"], .5), 150.)
 for sc, am in ((.0085, 52.), (.021, 24.), (.055, 10.), (.14, 3.6)): h = math2("ADD", h, math2("MULTIPLY", puff(sc), am))
 den = math2("MULTIPLY", math2("SUBTRACT", math2("SUBTRACT", h, 42.), sep.outputs["Z"]), .16, True)
-v = node("VolumePrincipled"); v.inputs["Color"].default_value = (.985, .988, .992, 1); v.inputs["Anisotropy"].default_value = .25; L(math2("MULTIPLY", den, .09), v.inputs["Density"]); out = node("OutputMaterial"); L(v.outputs[0], out.inputs["Volume"]); o.data.materials.append(m)
+v = node("VolumePrincipled"); v.inputs["Color"].default_value = (.985, .988, .992, 1); v.inputs["Anisotropy"].default_value = .25; L(math2("MULTIPLY", den, .14), v.inputs["Density"]); out = node("OutputMaterial"); L(v.outputs[0], out.inputs["Volume"]); o.data.materials.append(m)
 if hasattr(m, "volume_intersection_method"): m.volume_intersection_method = "FAST"
 if kind == "sun": l = bpy.data.lights.new("s", "SUN"); l.energy = math.pi; l.angle = .03; q = bpy.data.objects.new("s", l); s.collection.objects.link(q); q.rotation_euler = Vector((1., -.18, math.tan(math.radians(17)))).to_track_quat("Z", "Y").to_euler()
-cd = bpy.data.cameras.new("c"); cd.type = "PANO"; cam = bpy.data.objects.new("c", cd); s.collection.objects.link(cam); s.camera = cam; cam.location = (0, 0, 150); cd.clip_end = 9000
+cd = bpy.data.cameras.new("c"); cd.type = "PANO"; cam = bpy.data.objects.new("c", cd); s.collection.objects.link(cam); s.camera = cam; cam.location = (0, 0, 400); cd.clip_end = 20000
 host = cd if hasattr(cd, "panorama_type") else cd.cycles; host.panorama_type = "FISHEYE_EQUIDISTANT"; host.fisheye_fov = math.pi
 s.render.resolution_x = s.render.resolution_y = size; s.render.image_settings.file_format = "OPEN_EXR"; s.view_settings.view_transform = "Standard"; s.render.filepath = str((O / "c.exr").resolve()); bpy.ops.render.render(write_still=True)
 im = bpy.data.images.load(s.render.filepath); a = np.empty(size * size * 4, "f"); im.pixels.foreach_get(a); a = a.reshape(size, size, 4)[::-1, :, :3].mean(-1); np.save(O / f"cloud-{kind}.npy", a.astype("f2")); (O / "c.exr").unlink()
