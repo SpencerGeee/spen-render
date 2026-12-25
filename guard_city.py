@@ -226,6 +226,7 @@ def front(k):
             x, z, h = 4.6 + (i % 3) * 1.12, 21.2 + (i // 3) * 1.15, .5 + (i % 3) * .3
             for j in range(3): k.box(WOOD, 0x9c7a55, 1., .09, .1, x, 0, z - .38 + j * .38, b=.01)
             k.box(WOOD, 0xb08a60, 1., .03, .98, x, .09, z, b=.005); k.box(PLA if i % 2 else WOOD, 0xb89a72 if i % 2 else 0xa07a52, .9, h, .88, x, .12, z, b=.015)
+            if i % 2: k.box(GLOSS, 0xcbb48c, .1, h + .006, .888, x, .12, z, b=0)  # tape round a carton
         wallrun(k)
         for x in (-3.15, 1.95):  # gate pillars
             k.slab(PLA, 0xd9cfbb, .62, 3.0, .62, x, 0, 27.4); k.box(CON, 0x7d756a, .7, .4, .7, x, 0, 27.4, b=.03).box(CON, 0xa0907e, .82, .14, .82, x, 3., 27.4, b=.04, floor=True); k.box(MET, 0x2c2a28, .26, .06, .26, x, 3.14, 27.4).box(LAMP, WARM, .2, .3, .2, x, 3.2, 27.4, b=.02).box(MET, 0x2c2a28, .3, .06, .3, x, 3.5, 27.4, b=.02, floor=True); k.light(x, 3.35, 28.1, 34, 0xffb468, .2, down=False); k.pin("glow", x, 3.36, 27.4)
