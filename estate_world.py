@@ -543,7 +543,7 @@ def ground_mat(name, rect, paintpx, mode):
     if mode == "road":
         a = x.mix(1.0, tex(3, METRES[3]), (.062, .062, .066), "MULTIPLY"); a = x.mix(x.ramp(big, .42, .62), a, x.mix(1.0, a, (.62, .62, .66), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", Wo, .55), a, x.mix(1.0, a, (.6, .6, .62), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", x.ramp(mid, .55, .75), .5), a, (.16, .085, .055)); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .3, .55)), a, (.55, .54, .5)); rough = .6
     else:
-        e = x.mix(1.0, tex(4, METRES[4]), (.2, .108, .07), "MULTIPLY"); e = x.mix(x.ramp(mid, .35, .7), e, x.mix(1.0, e, (1.45, 1.4, 1.3), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
+        e = x.mix(1.0, tex(4, METRES[4]), (.2, .128, .088), "MULTIPLY"); e = x.mix(x.ramp(mid, .35, .7), e, x.mix(1.0, e, (1.45, 1.4, 1.3), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
         gr = x.mix(1.0, tex(5, METRES[5]), (.062, .086, .03), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), 1.5), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", small, .5), .7)))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .42, .62), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
     x.t.links.new(col, x.b.inputs["Base Color"]); x.b.inputs["Roughness"].default_value = rough; return m
 def ground(rect, px, detail):
@@ -617,7 +617,7 @@ def plants(show15=False, hi=True):
 def daylight():
     """The sun has just gone: a wide warm glow low in the west, blue overhead."""
     b = sky("qwantani_dusk_2_puresky", "4k", .46, 200, (.6, .78, 1.3)); d = bpy.data.lights.new("sun", "SUN"); d.energy = .62; d.angle = R(16); d.color = (1, .5, .25); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-62, -26, 24), (0, 0, 0))
-    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 330; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
+    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 1500; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
 def visible(b): return [i for i, q in enumerate(p15.F) if q[3][0] <= b < q[3][2]]
 def town_objs(uvs=None):
     obs = [(build(f"town{i}", town.F[a:b], uvs[a:b] if uvs else None), lights(f"tl{i}", town.glass[c:d], [])) for i, (a, b, c, d) in enumerate(TOWN)]; used = set()
