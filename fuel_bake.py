@@ -26,16 +26,18 @@ if A.shot == "day_sky":
     e = bpy.data.images.new("sky", W, H, float_buffer=True); e.colorspace_settings.name = "Non-Color"; e.pixels[:] = np.dstack([px, np.ones((H, W), np.float32)]).astype(np.float32).ravel(); e.update(); n = w.node_tree.nodes.new("ShaderNodeTexEnvironment"); n.image = e; w.node_tree.links.new(n.outputs[0], bg.inputs[0])
 if A.shot == "day_sun":
     el, az = .66, 2.565; d = Vector((math.cos(az) * math.cos(el), -math.sin(az) * math.cos(el), math.sin(el))); l = bpy.data.lights.new("sun", "SUN"); l.energy = 4.6; l.color = (1, .79, .55); l.angle = .01; o = bpy.data.objects.new("sun", l); o.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); s.collection.objects.link(o)
-if night:
+if night or A.shot == "day_sky":
     def area(x, y, z, w_, h_, watts, col, face=(0, 0, -1), spread=math.pi):
         l = bpy.data.lights.new("a", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y, l.energy, l.color, l.spread = w_, h_, watts, col, spread; o = bpy.data.objects.new("a", l); o.location = (x, -z, y); o.rotation_euler = Vector(face).to_track_quat("-Z", "Y").to_euler(); s.collection.objects.link(o)
     WARM, WHITE = (1, .74, .45), (1, .86, .68)
+    # The lamps in the tank rooms and the shop burn all day.
+    for x, y, L in ((-5.5, -5.3, 10.5), (10.4, -5.3, 8.4)): area(x, y + 2.8, 5.75, L, .12, 150, WARM); area(x, y + 2.8, 1, L, .2, 60, WARM)
+    for x in (13.8, 16.3, 18.8, 21.3): area(x, 3.1, -8.6, 1.4, .3, 70, WHITE)
+if night:
     for x in (-5.5, -1.2, 4.2, 8.5):
         for z in (-2.7, 2.7): area(x, 5.02, -5.2 + z, 1.36, .58, 210, WHITE)
     for i in range(8): area(-33 + i * 9.4, 7.0, -17.2, .5, .2, 260, WARM)
-    for x in (13.8, 16.3, 18.8, 21.3): area(x, 3.1, -8.6, 1.4, .3, 70, WHITE)
     area(17.4, 3.1, -5.5, 8.6, .15, 70, WARM)
-    for x, y, L in ((-5.5, -5.3, 10.5), (10.4, -5.3, 8.4)): area(x, y + 2.8, 5.75, L, .12, 95, WARM)
     area(14.8, 5.2, 4.75, 3, 4.6, 26, (1, .42, .4), (0, -1, 0)); area(1.5, 5, -.4, 17, .06, 40, WARM)
     for z0, z1 in ((-26.6, -26.6),):
         for x in (-23.5, -5, 14.5, 33.2): area(x, 2.7, z0, 4.5, .1, 40, WARM)
