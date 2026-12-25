@@ -18,8 +18,7 @@ def grab(p):
     f = C / p.replace(" ", "_")
     if not f.exists(): f.parent.mkdir(parents=True, exist_ok=True); fetch(RAW + urllib.parse.quote(p), f)
     return f
-paths = (ROOT / "guard_rocketbox.txt").read_text(encoding="utf8").split("
-")
+paths = (ROOT / "guard_rocketbox.txt").read_text(encoding="utf8").split()
 av = who["avatar"]; fbx = next(p for p in paths if p.endswith(f"/{av}/Export/{av}.fbx")); tex = {p.split("/")[-1].rsplit(".", 1)[0].lower(): p for p in paths if f"/{av}/Textures/" in p and p.lower().endswith((".tga", ".png", ".jpg"))}
 print("TEXTURES", sorted(tex))
 bpy.ops.wm.read_factory_settings(use_empty=True)
