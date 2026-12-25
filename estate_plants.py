@@ -100,7 +100,9 @@ def atlas():
     a = np.asarray(Image.open(OUT / "atlas_raw.png").convert("RGBA")).astype("f") / 255; rgb, al = a[..., :3] * a[..., 3:], a[..., 3:]
     acc, w = rgb.copy(), al.copy()
     for r in (2, 4, 8, 16, 40):
-        f = lambda im: np.stack([np.asarray(Image.fromarray(im[..., i]).filter(ImageFilter.BoxBlur(r))) for i in range(im.shape[2])], -1)
+        def f(im):
+            for ax in (0, 1): p = np.concatenate([im.take([0] * (r + 1), ax), im, im.take([-1] * r, ax)], ax).astype("d").cumsum(ax); n_ = im.shape[ax]; im = (p.take(range(2 * r + 1, 2 * r + 1 + n_), ax) - p.take(range(n_), ax)) / (2 * r + 1)
+            return im
         br, bw = f(rgb.astype("f")), f(al.astype("f")); hole = np.clip(1 - w, 0, 1); acc += br * hole * 1.0; w = np.clip(w + bw * hole, 0, 9)
     out = np.where(al > .5, a[..., :3], acc / np.maximum(w, 1e-4)); Image.fromarray((np.clip(np.concatenate([out, al], -1), 0, 1) * 255).astype("u1"), "RGBA").save(OUT / "plants_atlas.png")
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
