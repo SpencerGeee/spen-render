@@ -1,0 +1,30 @@
+name: guard
+on:
+  workflow_dispatch:
+    inputs:
+      script: { description: "guard_*.py or guard_*.sh", required: true, type: string }
+      args: { description: "JSON list, one machine per item", default: '[""]', type: string }
+permissions: { contents: write }
+run-name: guard ${{ inputs.script }} ${{ inputs.args }}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 6, matrix: { args: "${{ fromJSON(inputs.args) }}" } }
+    env: { SCRIPT: "${{ inputs.script }}", ARGS: "${{ matrix.args }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - uses: actions/cache@v4
+        with: { path: cache, key: "guard-${{ github.run_id }}-${{ strategy.job-index }}", restore-keys: "guard-" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libgl1 libegl1 libsm6 webp imagemagick > /dev/null
+          pip install -q -r requirements.txt pillow numpy scipy
+      - run: |
+          case "$SCRIPT" in guard_*.py) python "$SCRIPT" $ARGS;; guard_*.sh) bash "$SCRIPT" $ARGS;; *) exit 1;; esac 2>&1 | grep -vE "^(Fra:|\s*$)" ; exit ${PIPESTATUS[0]}
+      - run: |
+          cd out && tar cf "../$GITHUB_RUN_ID-$PART.tar" * && cd ..
+          gh release create "$GITHUB_RUN_ID" --title "guard $SCRIPT" --notes "" --prerelease 2>/dev/null || true
+          for i in 1 2 3 4 5; do gh release upload "$GITHUB_RUN_ID" "$GITHUB_RUN_ID-$PART.tar" --clobber && exit 0; sleep 5; done; exit 1
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", PART: "${{ strategy.job-index }}" }
