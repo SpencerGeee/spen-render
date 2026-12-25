@@ -416,7 +416,8 @@ for i in range(6): x, z, a = spots[i * 7 + 3]; SPOT[i * 7 + 3] = (i, x, z, a)
 
 # ---------------------------------------------------------------- charts for baked light
 def pack(F, px):
-    """Every flat face gets its own patch, sized by its area. Returns uv for each face and pixels per metre."""
+    """Every flat face gets its own patch, sized by its area. Returns uv for each face and pixels per metre.
+    The sort is stable and sizes are rounded, so machines with other processors lay the same map."""
     ch = {}
     for i, (w, _, _, _, dens, c, uv) in enumerate(F):
         if uv is None:
@@ -425,7 +426,7 @@ def pack(F, px):
         ch.setdefault(c or i, []).append((i, uv, dens))
     keys = list(ch); size = np.array([(max(u[0] for _, uv, _ in ch[c] for u in uv), max(u[1] for _, uv, _ in ch[c] for u in uv)) for c in keys]); dn = np.array([ch[c][0][2] for c in keys])
     def go(den):
-        wh = np.maximum(1.5, size * (den * dn)[:, None]); rot = wh[:, 1] > wh[:, 0]; wh2 = np.where(rot[:, None], wh[:, ::-1], wh); box_ = np.ceil(np.round(wh2, 2)) + 4; o = np.argsort(-box_[:, 1], kind="stable")  # stable: machines with other processors must lay the same map; x = y = h = 0; pos = np.zeros((len(keys), 2))
+        wh = np.maximum(1.5, size * (den * dn)[:, None]); rot = wh[:, 1] > wh[:, 0]; wh2 = np.where(rot[:, None], wh[:, ::-1], wh); box_ = np.ceil(np.round(wh2, 2)) + 4; o = np.argsort(-box_[:, 1], kind="stable"); x = y = h = 0; pos = np.zeros((len(keys), 2))
         for i in o:
             bw, bh = box_[i]
             if bw > px: return None
