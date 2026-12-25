@@ -2,7 +2,7 @@
 import json, subprocess, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from guard_city import city
 B, O = Path(sys.argv[1]), Path(sys.argv[2]); O.mkdir(parents=True, exist_ok=True); T = O / "raw"; T.mkdir(exist_ok=True)
 g, k = city(); SC = 600.; LM = .5  # positions in 1/600 m; the brightest lamp light kept
@@ -28,7 +28,21 @@ np.c_[np.round(P * SC), four([q[7] for q in w])].astype("<i2").tofile(T / "wins.
 np.c_[four([[min(255, q[2] * 40), min(255, q[3] * 40), q[4], q[5] * 150] for q in w])].astype("u1").tofile(T / "wins.col"); np.c_[four(root(wl)), four([q[6] for q in w]) + np.tile([0, 16, 32, 48], m)].astype("u1").tofile(T / "wins.lit"); (np.arange(m)[:, None] * 4 + [0, 1, 2, 0, 2, 3]).astype("<u4").tofile(T / "wins.idx"); head["parts"]["wins"] = [m * 4, m * 6]
 (T / "head.json").write_text(json.dumps(head, separators=(",", ":")))
 if load("sky-ground.npy") is not None:
-    a, b = load("sky-ground.npy"), load("lamps-ground.npy")
+    a, b = load("sky-ground.npy").mean(-1), load("lamps-ground.npy")
+    # Road paint lies a finger above the road and bakes a black shadow under itself. Fill those places from the road beside them.
+    d = g.done(); px = (d["P"][:, [0, 2]] + 46.4) / 92.8 * 2048; m = Image.new("L", (2048, 2048)); q = ImageDraw.Draw(m)
+    for t in d["I"].reshape(-1, 3):
+        if d["A"][t[0], 3] == 13: q.polygon([tuple(px[i]) for i in t], fill=255)
+    m = np.asarray(m.filter(ImageFilter.MaxFilter(5))) > 0
+    def fill(v):
+        v = v.copy(); bad = m.copy()
+        while bad.any():
+            w, s = np.zeros(bad.shape), np.zeros(bad.shape); ok = ~bad; z = np.where(ok, v, 0)
+            for ax in (0, 1):
+                for st in (-1, 1): w += np.roll(ok, st, ax); s += np.roll(z, st, ax)
+            hit = bad & (w > 0); v[hit] = s[hit] / w[hit]; bad &= ~hit
+        return v
+    a = fill(a); b = np.dstack([fill(b[..., i]) for i in range(3)])
     for size, tag in ((2048, ""), (1024, "-s")):
-        s = Image.fromarray(np.clip(a.mean(-1) * 255 + .5, 0, 255).astype("u1")).filter(ImageFilter.GaussianBlur(.6)).resize((size, size), Image.LANCZOS); l = Image.fromarray(root(b)).filter(ImageFilter.GaussianBlur(1.)).resize((size, size), Image.LANCZOS); s.save(O / f"shade{tag}.webp", quality=72, method=6); l.save(O / f"glow{tag}.webp", quality=74, method=6)
+        s = Image.fromarray(np.clip(a * 255 + .5, 0, 255).astype("u1")).filter(ImageFilter.GaussianBlur(.6)).resize((size, size), Image.LANCZOS); l = Image.fromarray(root(b)).filter(ImageFilter.GaussianBlur(1.)).resize((size, size), Image.LANCZOS); s.save(O / f"shade{tag}.webp", quality=72, method=6); l.save(O / f"glow{tag}.webp", quality=74, method=6)
 print("points", n, "sizes", {f.name: f.stat().st_size for f in O.glob("*.webp")}); print(subprocess.run(["node", "guard_pack.mjs", str(T), str(O / "city.bin")], capture_output=True, text=True))
