@@ -70,8 +70,8 @@ def twig(cell, col, L, w, whorls, per, spread=1.15, droop=0, bloom=None):
 C = dict(frond=(0, .75, 1, .25), mango0=(0, .5, .25), mango1=(.25, .5, .25), ashoka=(.5, .5, .25), small=(.75, .5, .25), hedge=(0, .25, .25), ixora=(.25, .25, .25), banana=(.5, .25, .5, .25), grass=(0, 0, .5, .25), palmbark=(.5, 0, .25), bark=(.75, 0, .25))
 def atlas():
     G = (.045, .1, .022)
-    twig(C["mango0"], (.035, .085, .02), .125, .036, 78, 6); twig(C["mango1"], (.05, .1, .02), .115, .034, 66, 6); twig(C["ashoka"], (.04, .11, .022), .15, .026, 92, 6, .8, .5)
-    twig(C["small"], (.05, .12, .025), .062, .03, 170, 6); twig(C["hedge"], (.045, .13, .02), .06, .032, 230, 6); twig(C["ixora"], (.035, .1, .025), .085, .036, 120, 6, bloom=(.75, .2, .02))
+    twig(C["mango0"], (.035, .085, .02), .13, .037, 40, 6); twig(C["mango1"], (.05, .1, .02), .12, .035, 34, 6); twig(C["ashoka"], (.04, .11, .022), .16, .028, 46, 6, .8, .5)
+    twig(C["small"], (.05, .12, .025), .062, .03, 84, 6); twig(C["hedge"], (.045, .13, .02), .06, .032, 140, 6); twig(C["ixora"], (.035, .1, .025), .085, .036, 74, 6, bloom=(.75, .2, .02))
     # A coconut frond: a long rib and about 110 leaflets a side.
     k = Leaves(); y = .875 * S; N = 105
     pt = lambda t: V(.02 + 3.95 * t, y, .02)
