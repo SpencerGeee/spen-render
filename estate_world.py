@@ -686,7 +686,7 @@ elif J == "town":
     for o, _l in town_objs(uv): im = np.maximum(im, arr(bake(o, "macro", PX, PX, S, J)))
     save(im, J)
 elif J == "p15":  # --part 1 = as built at footings, 2 = walls up, 4 = finished. Each fills its own patches; the packer joins them.
-    uv, _ = pack(p15.F, ATL["p15"]); b = dict(a=.6, b=1.0, c=2.45, d=2.8, e=4.0)[A_.part]; _, P, *_ = scene(b, None, uv); save(arr(bake(P, "macro", PX, PX, S, J)), f"p15{A_.part}")
+    uv, _ = pack(p15.F, ATL["p15"]); b = dict(a=.6, b=1.0, f=1.95, c=2.45, d=2.8, e=4.0)[A_.part]; _, P, *_ = scene(b, None, uv); save(arr(bake(P, "macro", PX, PX, S, J)), f"p15{A_.part}")
 elif J == "g15": b = [0, .6, 2.45, 4][int(A_.part)]; _, _, G, *_ = scene(b); save(arr(bake(G, "plan", PX, PX, S, J)), f"g15{A_.part}")
 elif J == "env":
     daylight(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.name.startswith("lamp")]; plane(900, mat("g", (.09, .055, .035), .9)); c = camera(35, 8); c.data.type = "PANO"; c.data.panorama_type = "EQUIRECTANGULAR"; c.data.dof.use_dof = False; c.location = (0, 0, 6); c.rotation_euler = (R(90), 0, 0)
