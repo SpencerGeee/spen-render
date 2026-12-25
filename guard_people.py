@@ -1,6 +1,6 @@
 """Rocketbox people (Microsoft, MIT licence) as small GLB files with idle, walk and phone movements.
 python guard_people.py NAME   -> out/NAME.glb and out/NAME.png (three poses)"""
-import bpy, json, math, os, re, subprocess, sys, urllib.request, urllib.parse
+import bpy, json, math, os, re, subprocess, sys, time, urllib.request, urllib.parse
 from pathlib import Path
 from PIL import Image
 import numpy as np
@@ -9,11 +9,17 @@ from guard_cast import CAST
 RAW = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/HEAD/"
 ROOT = Path(__file__).parent; C = ROOT / "cache/rb"; O = ROOT / "out"; O.mkdir(exist_ok=True)
 name = sys.argv[1]; who = CAST[name]; sex = who["sex"]
+def fetch(u, f):
+    for i in range(9):
+        try: t = f.with_suffix(".part"); urllib.request.urlretrieve(u, t); t.rename(f); return
+        except Exception as e: print("again", e); time.sleep(4 + i * 6)
+    raise SystemExit("could not fetch " + u)
 def grab(p):
     f = C / p.replace(" ", "_")
-    if not f.exists(): f.parent.mkdir(parents=True, exist_ok=True); urllib.request.urlretrieve(RAW + urllib.parse.quote(p), f)
+    if not f.exists(): f.parent.mkdir(parents=True, exist_ok=True); fetch(RAW + urllib.parse.quote(p), f)
     return f
-tree = json.load(urllib.request.urlopen("https://api.github.com/repos/microsoft/Microsoft-Rocketbox/git/trees/HEAD?recursive=1")); paths = [t["path"] for t in tree["tree"]]
+paths = (ROOT / "guard_rocketbox.txt").read_text(encoding="utf8").split("
+")
 av = who["avatar"]; fbx = next(p for p in paths if p.endswith(f"/{av}/Export/{av}.fbx")); tex = {p.split("/")[-1].rsplit(".", 1)[0].lower(): p for p in paths if f"/{av}/Textures/" in p and p.lower().endswith((".tga", ".png", ".jpg"))}
 print("TEXTURES", sorted(tex))
 bpy.ops.wm.read_factory_settings(use_empty=True)
