@@ -1,0 +1,19 @@
+// node guard_cars.mjs SHARED_FOLDER RAW_FOLDER : every car becomes one light mesh with a part number per point. guard_pack.mjs squeezes the result.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+const lib = process.env.LIB, three = process.env.THREE_DIR, up = (p) => import("file:///" + p);
+globalThis.self = globalThis; const T = await up(`${three}/build/three.module.js`), { GLTFLoader } = await up(`${three}/examples/jsm/loaders/GLTFLoader.js`), { MeshoptDecoder } = await up(`${three}/examples/jsm/libs/meshopt_decoder.module.js`), { MeshoptSimplifier: S } = await up(`${lib}/meshopt_simplifier.js`);
+await S.ready; await MeshoptDecoder.ready; const [, , from, out] = process.argv, SC = 4000, head = { scale: SC, parts: {} }; mkdirSync(out, { recursive: true });
+const KIND = { paint: 0, dark: 1, chrome: 2, glass: 3, rubber: 4, lampW: 5, lampR: 6, plate: 7, rim: 2, seat: 1 }, COL = { dark: 0x16171a, chrome: 0xb9bcc0, glass: 0x0c1114, rubber: 0x141414, lampW: 0xf2f2ee, lampR: 0x9c1208, plate: 0xd8c23a, rim: 0x8f9296, seat: 0x2a2624, paint: 0xffffff };
+for (const [name, want] of [["sedan", 5200], ["suv", 5600], ["taxi", 4600], ["pickup", 9000]]) {
+  const b = readFileSync(`${from}/${name}/${name}.glb`), g = await new Promise((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), "", ok, no)); g.scene.updateMatrixWorld(true);
+  const parts = {}; let all = 0; g.scene.traverse((o) => { if (!o.isMesh) return; const n = o.material.name.replace(/\d+$/, "").split(".")[0], p = o.geometry.attributes.position, q = o.geometry.attributes.normal, N = new T.Matrix3().getNormalMatrix(o.matrixWorld), v = new T.Vector3(), t = (parts[n] ??= { P: [], N: [], I: [] }), base = t.P.length / 3; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); t.P.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).applyMatrix3(N).normalize(); t.N.push(v.x, v.y, v.z); } for (const i of o.geometry.index.array) t.I.push(base + i); all += o.geometry.index.count / 3; });
+  const box = new T.Box3().setFromObject(g.scene), P = [], N = [], C = [], I = []; console.log(name, "tris", all, "box", box.min.toArray().map((x) => +x.toFixed(2)), box.max.toArray().map((x) => +x.toFixed(2)), Object.entries(parts).map(([k, v]) => `${k}:${v.I.length / 3}`).join(" "));
+  for (const [k, t] of Object.entries(parts)) {
+    if (k === "seat") continue; const share = { paint: 1.6, glass: 1.6, dark: 0.55, chrome: 0.5, rim: 0.9, rubber: 0.9, lampW: 0.4, lampR: 0.4, plate: 0.3 }[k] ?? 0.6, target = Math.max(36, Math.floor((want * share * t.I.length) / 3 / all)) * 3;
+    const [idx] = S.simplifyWithAttributes(new Uint32Array(t.I), new Float32Array(t.P), 3, new Float32Array(t.N), 3, [0.35, 0.35, 0.35], null, Math.min(target, t.I.length), 0.06, ["Prune", "Permissive"]), used = new Map(), c = COL[k] ?? 0x222222;
+    for (const i of idx) { if (!used.has(i)) { used.set(i, P.length / 3); P.push(t.P[i * 3], t.P[i * 3 + 1], t.P[i * 3 + 2]); N.push(t.N[i * 3], t.N[i * 3 + 1], t.N[i * 3 + 2]); C.push((c >> 16) & 255, (c >> 8) & 255, c & 255, KIND[k] ?? 1); } I.push(used.get(i)); }
+  }
+  const n = P.length / 3, pos = new Int16Array(n * 4), nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) { for (let a = 0; a < 3; a++) { pos[i * 4 + a] = Math.round(P[i * 3 + a] * SC); nor[i * 4 + a] = Math.round(N[i * 3 + a] * 127); } nor[i * 4 + 3] = 127; }
+  const w = (s, a) => writeFileSync(`${out}/${name}.${s}`, Buffer.from(a.buffer, a.byteOffset, a.byteLength)); w("pos", pos); w("nor", nor); w("col", Uint8Array.from(C)); w("lit", new Uint8Array(n * 4)); w("idx", Uint32Array.from(I)); head.parts[name] = [n, I.length]; console.log("  ->", I.length / 3, "tris", n, "points");
+}
+writeFileSync(`${out}/head.json`, JSON.stringify(head));

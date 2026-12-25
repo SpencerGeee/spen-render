@@ -1,0 +1,24 @@
+"""Shapes and baked light -> small files for the page.  python guard_pack.py BAKE_FOLDER OUT_FOLDER   (then guard_pack.mjs squeezes the numbers)"""
+import json, subprocess, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageFilter
+from guard_city import city
+B, O = Path(sys.argv[1]), Path(sys.argv[2]); O.mkdir(parents=True, exist_ok=True); T = O / "raw"; T.mkdir(exist_ok=True)
+g, k = city(); SC = 600.; LM = .5  # positions in 1/600 m; the brightest lamp light kept
+root = lambda v: np.clip(np.sqrt(np.clip(v, 0, LM) / LM) * 255 + .5, 0, 255).astype("uint8")
+load = lambda n: np.load(B / n).astype("f") if (B / n).exists() else None
+sky, lamps = load("sky-points.npy"), load("lamps-points.npy"); head = {"scale": SC, "lamp": LM, "pins": k.pins, "parts": {}}
+def part(name, d, s, l):
+    n = len(d["P"]); s = np.full(n, 1.) if s is None else s[:n].mean(1); l = np.zeros((n, 3)) if l is None else l[:n]
+    np.c_[np.round(d["P"] * SC), d["A"][:, 3]].astype("<i2").tofile(T / f"{name}.pos"); np.c_[np.round(d["N"] * 127).astype("i1").view("u1"), np.clip(s * 255 + .5, 0, 255).astype("u1")].tofile(T / f"{name}.nor"); np.c_[d["A"][:, :3].astype("u1"), np.full(n, 0, "u1")].tofile(T / f"{name}.col"); np.c_[root(l), np.zeros(n, "u1")].tofile(T / f"{name}.lit"); d["I"].astype("<u4").tofile(T / f"{name}.idx"); head["parts"][name] = [n, d["I"].size]
+C = k.done(); n = len(C["P"]); part("city", C, sky, lamps); part("ground", g.done(), None, None)
+w = k.wins; m = len(w); ws = np.full(m, 1.) if sky is None else sky[n:].mean(1); wl = np.zeros((m, 3)) if lamps is None else lamps[n:]; P = np.concatenate([q[0] for q in w]); four = lambda a: np.repeat(np.asarray(a), 4, 0)
+np.c_[np.round(P * SC), four([q[7] for q in w])].astype("<i2").tofile(T / "wins.pos"); np.c_[np.round(four([q[1] for q in w]) * 127).astype("i1").view("u1"), four(np.clip(ws * 255 + .5, 0, 255)).astype("u1")].tofile(T / "wins.nor")
+np.c_[four([[min(255, q[2] * 40), min(255, q[3] * 40), q[4], q[5] * 150] for q in w])].astype("u1").tofile(T / "wins.col"); np.c_[four(root(wl)), four([q[6] for q in w])].astype("u1").tofile(T / "wins.lit"); (np.arange(m)[:, None] * 4 + [0, 1, 2, 0, 2, 3]).astype("<u4").tofile(T / "wins.idx"); head["parts"]["wins"] = [m * 4, m * 6]
+(T / "head.json").write_text(json.dumps(head, separators=(",", ":")))
+if load("sky-ground.npy") is not None:
+    a, b = load("sky-ground.npy"), load("lamps-ground.npy")
+    for size, tag in ((2048, ""), (1024, "-s")):
+        s = Image.fromarray(np.clip(a.mean(-1) * 255 + .5, 0, 255).astype("u1")).filter(ImageFilter.GaussianBlur(.6)).resize((size, size), Image.LANCZOS); l = Image.fromarray(root(b)).filter(ImageFilter.GaussianBlur(1.)).resize((size, size), Image.LANCZOS); s.save(O / f"shade{tag}.webp", quality=72, method=6); l.save(O / f"glow{tag}.webp", quality=74, method=6)
+print("points", n, "sizes", {f.name: f.stat().st_size for f in O.glob("*.webp")}); print(subprocess.run(["node", "guard_pack.mjs", str(T), str(O / "city.bin")], capture_output=True, text=True))

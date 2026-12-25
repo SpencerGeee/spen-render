@@ -18,12 +18,13 @@ lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - .055)
 if what == "mats":
     # Same order as the numbers in guard_kit.py. Every colour picture is evened out to middle grey, so the tint on the shape decides the colour.
-    L = ["painted_plaster_wall", "worn_plaster_wall", "concrete_wall_006", "asphalt_02", "interlocking_concrete_pavers", "concrete_pavement_02", "forrest_ground_01", "corrugated_iron_02", "concrete_floor_worn_001", "metal_plate", "clay_roof_tiles_02", "gravel_floor"]
+    L = ["painted_plaster_wall", "worn_plaster_wall", "concrete_wall_006", "clean_asphalt", "concrete_pavers_02", "concrete_pavement_02", "forrest_ground_01", "corrugated_iron_02", "concrete_floor_worn_001", "painted_metal_shutter", "clay_roof_tiles_02", "gravel_floor"]
     N = 512; col, nr = [], []
     for i in L:
         f = files(i); keys = {k.lower(): k for k in f}; pick = lambda *n: next(f[keys[k]]["1k"]["jpg"]["url"] for k in n if k in keys and "1k" in f[keys[k]])
-        c = lin(np.asarray(Image.open(get(pick("diffuse", "diff", "color"), i + "_c.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), float) / 255); low = np.asarray(Image.fromarray((srgb(c) * 255).astype("uint8")).resize((4, 4), Image.BOX).resize((N, N), Image.BICUBIC), float) / 255
-        g = c / (lin(low) * .55 + c.mean((0, 1)) * .45); g = g / g.mean((0, 1)); col.append(np.clip(srgb(np.clip(g * .215, 0, 1)), 0, 1)); n = np.asarray(Image.open(get(pick("nor_gl"), i + "_n.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), float) / 255
+        c = lin(np.asarray(Image.open(get(pick("diffuse", "diff", "color"), i + "_c.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), float) / 255)
+        F = np.fft.fft2(c, axes=(0, 1)); q = np.fft.fftfreq(N) * N; low = np.real(np.fft.ifft2(F * np.exp(-(q[:, None] ** 2 + q[None] ** 2) / 4.5)[..., None], axes=(0, 1)))
+        g = c / (np.clip(low, .01, None) * .6 + c.mean((0, 1)) * .4); g = g / g.mean((0, 1)); y = g.mean(-1, keepdims=True); g = y + (g - y) * .45; col.append(np.clip(srgb(np.clip(g * .215, 0, 1)), 0, 1)); n = np.asarray(Image.open(get(pick("nor_gl"), i + "_n.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), float) / 255
         r = np.asarray(Image.open(get(pick("rough"), i + "_r.jpg")).convert("L").resize((N, N), Image.LANCZOS), float) / 255 if "rough" in keys else np.full((N, N), .7); nr.append(np.dstack([n[..., 0], n[..., 1], r])); print(i, "contrast", g.std().round(3), "rough", r.mean().round(2))
     for a, nme, q in ((col, "mat-c", 80), (nr, "mat-n", 78)): im = Image.fromarray((np.concatenate(a) * 255 + .5).astype("uint8")); im.save(O / f"{nme}.webp", quality=q, method=6); im.resize((256, 256 * len(L)), Image.LANCZOS).save(O / f"{nme}-s.webp", quality=q, method=6)
 if what == "skies":
@@ -75,14 +76,14 @@ if what in ("rooms", "clouds"):
             for k, q in enumerate((a, b)): (l.new(q, x.inputs[k]) if hasattr(q, "links") else setattr(x.inputs[k], "default_value", q))
             return x.outputs[0]
         top = math_("ADD", math_("MULTIPLY", math_("SUBTRACT", noise(.012, 3, .5), .5), 70), math_("MULTIPLY", math_("SUBTRACT", noise(.06, 7, .62), .5), 26)); depth = math_("SUBTRACT", math_("ADD", top, -34), sep.outputs[2]); dens = math_("MULTIPLY", math_("DIVIDE", depth, 3., True), .55); l.new(dens, v.inputs["Density"])
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -45)); q = bpy.context.object; q.scale = (1600, 1600, 70); q.data.materials.append(m); bg.inputs[1].default_value = 1 if mode == "sky" else .0
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -45)); q = bpy.context.object; q.scale = (7000, 7000, 70); q.data.materials.append(m); bg.inputs[1].default_value = 1 if mode == "sky" else .0
         if mode == "sun": L = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); L.data.energy = 6; L.data.angle = .03; L.rotation_euler = Vector((-1, 0, -.3)).to_track_quat("-Z", "Y").to_euler(); s.collection.objects.link(L)
-        c = bpy.data.objects.new("c", bpy.data.cameras.new("c")); s.collection.objects.link(c); s.camera = c; c.location = (0, 0, 24); c.rotation_euler = (math.pi / 2, 0, 0); c.data.type = "PANO"
+        c = bpy.data.objects.new("c", bpy.data.cameras.new("c")); s.collection.objects.link(c); s.camera = c; c.location = (0, 0, 150); c.rotation_euler = (math.pi / 2, 0, 0); c.data.type = "PANO"
         try: c.data.panorama_type = "EQUIRECTANGULAR"
         except Exception: c.data.cycles.panorama_type = "EQUIRECTANGULAR"
         s.cycles.samples = spp; s.cycles.volume_bounces = 12; s.cycles.max_bounces = 14
         for a, b in (("volume_step_rate", 1.), ("volume_max_steps", 256)):
             try: setattr(s.cycles, a, b)
             except Exception as e: print(e)
-        s.render.resolution_x, s.render.resolution_y = size, size // 2; s.view_settings.view_transform = "Raw"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.use_border = True; s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0, 1, 0, .52; s.render.filepath = str((O / f"cloud-{mode}.exr").resolve()); bpy.ops.render.render(write_still=True)
+        s.render.resolution_x, s.render.resolution_y = size, size // 2; s.view_settings.view_transform = "Raw"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.use_border = True; s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0, 1, 0, .5; s.render.filepath = str((O / f"cloud-{mode}.exr").resolve()); bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(s.render.filepath); a, b = im.size; p = np.empty(a * b * 4, "f"); im.pixels.foreach_get(p); p = p.reshape(b, a, 4)[::-1, :, 1]; print("cloud", mode, a, b, "mean", p.mean(), "max", p.max()); np.save(O / f"cloud-{mode}.npy", p.astype("float16")); Image.fromarray((np.clip(p / np.percentile(p, 99.5), 0, 1) ** .45 * 255).astype("uint8")).save(O / f"cloud-{mode}.png"); Path(s.render.filepath).unlink()
