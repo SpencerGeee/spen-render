@@ -1,0 +1,2 @@
+CC0 1.0. Made by script for these sites (spen-render: estate_plants.py).
+Bark pictures: "palm_tree_bark" and "bark_brown_02" from Poly Haven, CC0.
