@@ -676,9 +676,9 @@ elif J in ("ground", "far"):
     r_ = NEAR if J == "ground" else FAR; *_, E, _t = scene(0, gmap="near" if J == "ground" else "far"); save(arr(bake(E, "plan", PX, int(PX * r_[3] / r_[2]), S, J)), J)
 elif J == "homes": uv, _ = pack(near.F, ATL["homes"]); H, *_ = scene(0, uv); save(arr(bake(H, "macro", PX, PX, S, J)), J)
 elif J == "town":
-    uv, _ = pack(town.F, ATL["town"]); daylight(); plants(); ground(FAR, 1024, False); im = None
-    for o, _l in town_objs(uv): im = bake(o, "macro", PX, PX, S, J, None, im)
-    save(arr(im), J)
+    uv, _ = pack(town.F, ATL["town"]); daylight(); plants(); ground(FAR, 1024, False); im = 0
+    for o, _l in town_objs(uv): im = np.maximum(im, arr(bake(o, "macro", PX, PX, S, J)))
+    save(im, J)
 elif J == "p15":  # --part 1 = as built at footings, 2 = walls up, 4 = finished. Each fills its own patches; the packer joins them.
     uv, _ = pack(p15.F, ATL["p15"]); b = dict(a=.6, b=1.0, c=2.45, d=2.8, e=4.0)[A_.part]; _, P, *_ = scene(b, None, uv); save(arr(bake(P, "macro", PX, PX, S, J)), f"p15{A_.part}")
 elif J == "g15": b = [0, .6, 2.45, 4][int(A_.part)]; _, _, G, *_ = scene(b); save(arr(bake(G, "plan", PX, PX, S, J)), f"g15{A_.part}")
