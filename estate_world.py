@@ -34,7 +34,7 @@ def frame_of(p): return turn(p["mid"][0], 0, p["mid"][1], p["a"])
 
 # ---------------------------------------------------------------- surfaces. metres = how much ground one repeat covers
 L = dict(plaster=0, block=1, concrete=2, asphalt=3, earth=4, grass=5, paver=6, sheet=7, tile=8, wood=9, plain=10, steel=11)
-METRES = [3, 1.8, 2.6, 3.4, 2.6, 2.8, 2.2, 2, 2.0, 2.2, 4, 4]; SRC = {0: "white_plaster_rough_01", 2: "concrete_floor_02", 3: "asphalt_02", 4: "red_laterite_soil_stones", 5: "leafy_grass", 6: "interlocking_concrete_pavers", 8: "clay_roof_tiles_02", 9: "wood_planks_dirt"}
+METRES = [3, 1.8, 2.6, 3.4, 2.6, 2.8, 2.2, 2, 2.0, 2.2, 4, 4]; SRC = {0: "white_plaster_02", 2: "concrete_floor_02", 3: "asphalt_02", 4: "red_laterite_soil_stones", 5: "leafy_grass", 6: "interlocking_concrete_pavers", 8: "clay_roof_tiles_02", 9: "wood_planks_dirt"}
 ROUGH = [.85, .95, .85, .7, .95, .95, .8, .38, .7, .75, .6, .32]
 def details():
     """One square picture for each surface: normalised colour for the baker, high-pass relief for the page."""
@@ -50,7 +50,7 @@ def details():
         if i == 7:  # long-span sheet: ribs run down the slope, a lap every two metres
             y, x = np.mgrid[0:N, 0:N] / N; k = x * 8 % 1; g = 1 - .55 * np.exp(-((k - .1) / .035) ** 2) + .5 * np.exp(-((k - .2) / .05) ** 2) - .3 * np.exp(-((k - .32) / .03) ** 2); g = g * (1 - .5 * (np.abs(y - .5) < .003)) * cloud(24, .16) * cloud(6, .2); a = np.repeat(g[..., None], 3, 2)
         if i in (10, 11): a = np.repeat((cloud(16, .1) * cloud(128, .06))[..., None], 3, 2)
-        a = a / a.reshape(-1, 3).mean(0) if i not in (4, 5) else a / a.mean(); out.append(a.astype("f"))
+        a = a / a.reshape(-1, 3).mean(0) if i not in (4, 5) else a / a.mean(); a = 1 + (a - 1) * (.6, 1, .5, .9, .8, 1, .8, 1, 1, 1, 1, 1)[i]; out.append(a.astype("f"))
     return out
 DET = details()
 
@@ -323,7 +323,7 @@ for x in (-1, 1):  # Setting out: pegs, profile boards and string round the hous
 for a, b, ax, c in LINES[:4]:
     for o in (-.3, .3): k.box("plain", (.9, .85, .6), 0 if ax == "x" else c + o, G0 + .57, c + o if ax == "x" else (a + b) / 2, W + 1.6 if ax == "x" else .012, .012, .012 if ax == "x" else D + 1.6, .4)
 an(.4, .16, 0)
-for i, (a, b, ax, c) in enumerate(LINES): k.box("concrete", (.36, .355, .34), (a + b) / 2 if ax == "x" else c, G0 - .66, c if ax == "x" else (a + b) / 2, b - a + .5 if ax == "x" else .56, .26, .56 if ax == "x" else b - a + .5)
+for i, (a, b, ax, c) in enumerate(LINES): k.box("concrete", (.36, .355, .34), (a + b) / 2 if ax == "x" else c, G0 - (.66 if ax == "x" else .664), c if ax == "x" else (a + b) / 2, b - a + .5 if ax == "x" else .56, .26, .56 if ax == "x" else b - a + .5)
 COLS = [(x * (W / 2 - .12), -.6 + z * (D / 2 - .12)) for x in (-1, -.34, .34, 1) for z in (-1, 0, 1)]
 for i, (x, z) in enumerate(COLS): an(.5 + i * .012, .1, drop=1.8, gone=9); starter(k, x, G0 - .4, z, 1.95, False)
 an(.62, .14, 0)
@@ -511,9 +511,9 @@ def lights(name, glass, glow):
 NEAR, FAR = (-64.0, -60.0, 144.0, 126.0), (-230.0, -215.0, 460.0, 380.0)  # x, z, width, depth
 def paint(rect, px, detail):
     """Red = grass, green = white lime, blue = worn or wheel-marked."""
-    X, Z, W_, D_ = rect; S_ = px / W_; H = int(px * D_ / W_); im = Image.new("RGB", (px, H), (120, 0, 0)); g, lime, worn = [Image.new("L", (px, H), c) for c in (125, 0, 0)]; q = lambda p: ((p[0] - X) * S_, (p[1] - Z) * S_); dg, dl, dw = map(ImageDraw.Draw, (g, lime, worn))
+    X, Z, W_, D_ = rect; S_ = px / W_; H = int(px * D_ / W_); im = Image.new("RGB", (px, H), (120, 0, 0)); g, lime, worn = [Image.new("L", (px, H), c) for c in (150, 0, 0)]; q = lambda p: ((p[0] - X) * S_, (p[1] - Z) * S_); dg, dl, dw = map(ImageDraw.Draw, (g, lime, worn))
     if detail:
-        for p in PLOTS.values(): dg.polygon([q(c) for c in p["c"]], dict(S=235, A=95, H=205, U=20, R=30)[p["st"]])
+        for p in PLOTS.values(): dg.polygon([q(c) for c in p["c"]], dict(S=235, A=128, H=215, U=40, R=60)[p["st"]])
         for a, b in ROADS:
             for y in (a - 5, b + 5): dg.line([q(on_road(-900, y)), q(on_road(2800, y))], 40, int(.8 * S_))
             y = (a + b) / 2
@@ -543,7 +543,7 @@ def ground_mat(name, rect, paintpx, mode):
     if mode == "road":
         a = x.mix(1.0, tex(3, METRES[3]), (.062, .062, .066), "MULTIPLY"); a = x.mix(x.ramp(big, .42, .62), a, x.mix(1.0, a, (.62, .62, .66), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", Wo, .55), a, x.mix(1.0, a, (.6, .6, .62), "MULTIPLY")); a = x.mix(x.math("MULTIPLY", x.ramp(mid, .55, .75), .5), a, (.16, .085, .055)); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .3, .55)), a, (.55, .54, .5)); rough = .6
     else:
-        e = x.mix(1.0, tex(4, METRES[4]), (.235, .115, .068), "MULTIPLY"); e = x.mix(x.ramp(mid, .35, .7), e, x.mix(1.0, e, (1.45, 1.4, 1.3), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
+        e = x.mix(1.0, tex(4, METRES[4]), (.2, .108, .07), "MULTIPLY"); e = x.mix(x.ramp(mid, .35, .7), e, x.mix(1.0, e, (1.45, 1.4, 1.3), "MULTIPLY")); e = x.mix(x.math("MULTIPLY", Wo, .7), e, x.mix(1.0, e, (.5, .47, .46), "MULTIPLY"))
         gr = x.mix(1.0, tex(5, METRES[5]), (.062, .086, .03), "MULTIPLY"); gr = x.mix(x.ramp(mid, .4, .7), gr, x.mix(1.0, gr, (1.7, 1.35, .95), "MULTIPLY")); k_ = x.math("ADD", G, x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", mid, .5), 1.5), x.math("ADD", x.math("MULTIPLY", x.math("SUBTRACT", big, .5), 1.1), x.math("MULTIPLY", x.math("SUBTRACT", small, .5), .7)))); k_ = x.math("SUBTRACT", k_, x.math("MULTIPLY", Wo, .7)); col = x.mix(x.ramp(k_, .42, .62), e, gr); col = x.mix(x.math("MULTIPLY", Li, x.ramp(small, .36, .56)), col, (.62, .6, .55)); rough = .95
     x.t.links.new(col, x.b.inputs["Base Color"]); x.b.inputs["Roughness"].default_value = rough; return m
 def ground(rect, px, detail):
@@ -616,8 +616,8 @@ def plants(show15=False, hi=True):
         o = bpy.data.objects.new("plant", PLANTS[t["k"]]); o.location = (t["p"][0], -t["p"][2], t["p"][1]); o.rotation_euler = (0, 0, t["a"]); o.scale = (t["s"],) * 3; sc.collection.objects.link(o)
 def daylight():
     """The sun has just gone: a wide warm glow low in the west, blue overhead."""
-    b = sky("qwantani_dusk_2_puresky", "4k", 1.9, 200, (.72, .84, 1.2)); d = bpy.data.lights.new("sun", "SUN"); d.energy = 2.1; d.angle = R(16); d.color = (1, .5, .25); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-62, -26, 24), (0, 0, 0))
-    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 520; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
+    b = sky("qwantani_dusk_2_puresky", "4k", .46, 200, (.6, .78, 1.3)); d = bpy.data.lights.new("sun", "SUN"); d.energy = .62; d.angle = R(16); d.color = (1, .5, .25); o = bpy.data.objects.new("sun", d); sc.collection.objects.link(o); look(o, (-62, -26, 24), (0, 0, 0))
+    for x, y, z in LAMPS: l_ = bpy.data.lights.new("lamp", "SPOT"); l_.energy = 330; l_.spot_size = R(150); l_.spot_blend = .8; l_.shadow_soft_size = .16; l_.color = (1, .6, .28); q = bpy.data.objects.new("lamp", l_); sc.collection.objects.link(q); q.location = (x, -z, y - .05)
 def visible(b): return [i for i, q in enumerate(p15.F) if q[3][0] <= b < q[3][2]]
 def town_objs(uvs=None):
     obs = [(build(f"town{i}", town.F[a:b], uvs[a:b] if uvs else None), lights(f"tl{i}", town.glass[c:d], [])) for i, (a, b, c, d) in enumerate(TOWN)]; used = set()
