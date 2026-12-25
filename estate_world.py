@@ -3,8 +3,8 @@ python estate_world.py --job geo|ground|far|homes|town|p15|g15|env|look [--spp N
 Written in the web page's axes (x right, y up, z towards the viewer); Blender gets (x, -z, y). 1 unit = 1 m."""
 import argparse, json, math, random, sys
 import numpy as np
-from mathutils import Matrix
 from kit import *
+from mathutils import Matrix
 from PIL import Image, ImageDraw, ImageFilter
 
 p_ = argparse.ArgumentParser(); p_.add_argument("--job", default="geo"); p_.add_argument("--spp", type=int, default=64); p_.add_argument("--px", type=int, default=1024); p_.add_argument("--shot", default="0"); p_.add_argument("--part", default=""); A_ = p_.parse_args()
@@ -325,7 +325,7 @@ for a, b, ax, c in LINES[:4]:
 an(.4, .16, 0)
 for i, (a, b, ax, c) in enumerate(LINES): k.box("concrete", (.36, .355, .34), (a + b) / 2 if ax == "x" else c, G0 - .66, c if ax == "x" else (a + b) / 2, b - a + .5 if ax == "x" else .56, .26, .56 if ax == "x" else b - a + .5)
 COLS = [(x * (W / 2 - .12), -.6 + z * (D / 2 - .12)) for x in (-1, -.34, .34, 1) for z in (-1, 0, 1)]
-for i, (x, z) in enumerate(COLS): an(.5 + i * .012, .1, drop=1.8, gone=9); k.F_mark = 0; starter(k, x, G0 - .4, z, 1.95, False)
+for i, (x, z) in enumerate(COLS): an(.5 + i * .012, .1, drop=1.8, gone=9); starter(k, x, G0 - .4, z, 1.95, False)
 an(.62, .14, 0)
 for a, b, ax, c in LINES: k.box("concrete", (.4, .39, .37), (a + b) / 2 if ax == "x" else c, G0 - .4, c if ax == "x" else (a + b) / 2, b - a if ax == "x" else .24, .42, .24 if ax == "x" else b - a)
 an(.78, .16, 0); k.box("concrete", (.44, .43, .41), 0, G0 - .02, -.4, W + 1.4, .3, D + 1.9)
