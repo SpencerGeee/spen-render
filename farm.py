@@ -11,11 +11,11 @@ s.render.use_motion_blur = True; s.render.motion_blur_shutter = .45
 w = bpy.data.worlds.new("sky"); s.world = w; w.use_nodes = True; n, l = w.node_tree.nodes, w.node_tree.links; co, mp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeMapping"); l.new(co.outputs["Generated"], mp.inputs[0]); mp.inputs["Rotation"].default_value[2] = R(0)
 def dome(id):
     e = n.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(grab(files(id)["hdri"]["4k"]["hdr"]["url"], f"hdri/{id}_4k.hdr")); l.new(mp.outputs[0], e.inputs[0]); return e.outputs[0]
-blend = n.new("ShaderNodeMix"); blend.data_type = "RGBA"; l.new(dome("qwantani_sunrise_puresky"), blend.inputs[6]); l.new(dome("qwantani_dusk_2_puresky"), blend.inputs[7]); l.new(blend.outputs[2], n["Background"].inputs[0]); bg = n["Background"]
+blend = n.new("ShaderNodeMix"); blend.data_type = "RGBA"; l.new(dome("qwantani_sunrise_puresky"), blend.inputs[6]); l.new(dome("qwantani_dusk_2_puresky"), blend.inputs[7]); tint = n.new("ShaderNodeMix"); tint.data_type = "RGBA"; tint.blend_type = "MULTIPLY"; tint.inputs[0].default_value = 1; l.new(blend.outputs[2], tint.inputs[6]); l.new(tint.outputs[2], n["Background"].inputs[0]); bg = n["Background"]
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); bpy.context.collection.objects.link(sun); sun.data.angle = .02
 
 # ---------- Surfaces
-earth, litter, wall, roof, rust, post, conc = pbr("red_laterite_soil_stones", .22, "2k", (.95, .72, .6)), pbr("wood_chips", .9, "2k", (.95, .8, .6)), pbr("white_plaster_rough_01", .5, "2k", (1, .97, .9)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("rusty_corrugated_iron", .45, "2k"), pbr("weathered_planks", .8, "2k", (1, .86, .7)), pbr("dirty_concrete", .4, "2k", (.82, .8, .77))
+earth, litter, wall, roof, rust, post, conc = pbr("red_laterite_soil_stones", .22, "2k", (1, .74, .46)), pbr("wood_chips", .9, "2k", (1.7, 1.35, .95)), pbr("white_plaster_rough_01", .5, "2k", (1, .97, .9)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("rusty_corrugated_iron", .45, "2k"), pbr("weathered_planks", .8, "2k", (1, .86, .7)), pbr("dirty_concrete", .4, "2k", (.82, .8, .77))
 def plastic(name, c): return mat(name, c, .32, 0, Subsurface_Weight=.12, Coat_Weight=.15)
 red, blue, yellow = plastic("red", (.62, .02, .02)), plastic("blue", (.02, .12, .5)), plastic("yellow", (.85, .5, .03)); steel = mat("steel", (.55, .56, .58), .3, 1); pulp = mat("pulp", (.36, .33, .31), .95)
 def shellmat(c):
@@ -51,7 +51,7 @@ def house(x0, y0, L, W, full=False):
     H, E, T = .75, 2.55, 4.25; x1, y1 = x0 + L, y0 + W; ym = y0 + W / 2; box(x0, y0, -.05, x1, y1, .03, conc)
     for y in (y0, y1 - .15): box(x0, y, 0, x1, y + .15, H, wall)
     box(x1 - .15, y0, 0, x1, y1, E, wall); door = 1.5
-    for q in ((y0, ym - door), (ym + door, y1)): box(x0, q[0], 0, x0 + .15, q[1], H, wall)
+    for q in ((y0, ym - door), (ym + door, y1)): box(x0 - .004, q[0] - .004, 0, x0 + .15, q[1] + .004, H + .004, wall)
     k = int(L / 3)
     for i in range(k + 1):
         x = x0 + .09 + (L - .18) * i / k
@@ -92,7 +92,7 @@ if V0[:, 2].max() - V0[:, 2].min() < V0[:, 1].max() - V0[:, 1].min(): V0 = np.st
 print("HEN", V0.min(0), V0.max(0)); FOOT = .085
 src = hb.inputs["Base Color"].links[0].from_socket if hb.inputs["Base Color"].links else None
 if not src: at = hn.new("ShaderNodeVertexColor"); at.layer_name = me.color_attributes[0].name; src = at.outputs[0]
-hs, inf, mr = hn.new("ShaderNodeHueSaturation"), hn.new("ShaderNodeObjectInfo"), hn.new("ShaderNodeMapRange"); mr.inputs[3].default_value = .34; mr.inputs[4].default_value = .86; hs.inputs["Saturation"].default_value = .86; hl.new(inf.outputs["Random"], mr.inputs[0]); hl.new(mr.outputs[0], hs.inputs["Value"]); hl.new(src, hs.inputs["Color"]); hl.new(hs.outputs[0], hb.inputs["Base Color"]); hb.inputs["Roughness"].default_value = .68; hb.inputs["Metallic"].default_value = 0
+hs, inf, mr = hn.new("ShaderNodeHueSaturation"), hn.new("ShaderNodeObjectInfo"), hn.new("ShaderNodeMapRange"); mr.inputs[3].default_value = .7; mr.inputs[4].default_value = 1.35; hs.inputs["Saturation"].default_value = .86; hl.new(inf.outputs["Random"], mr.inputs[0]); hl.new(mr.outputs[0], hs.inputs["Value"]); sr, lo, cb = hn.new("ShaderNodeSeparateColor"), hn.new("ShaderNodeMath"), hn.new("ShaderNodeCombineColor"); mu = hn.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.inputs[1].default_value = .56; lo.operation = "MINIMUM"; hl.new(src, sr.inputs[0]); hl.new(sr.outputs[0], cb.inputs[0]); hl.new(sr.outputs[0], mu.inputs[0]); hl.new(mu.outputs[0], lo.inputs[0]); hl.new(sr.outputs[1], lo.inputs[1]); hl.new(lo.outputs[0], cb.inputs[1]); hl.new(sr.outputs[2], cb.inputs[2]); hl.new(cb.outputs[0], hs.inputs["Color"]); hl.new(hs.outputs[0], hb.inputs["Base Color"]); hb.inputs["Roughness"].default_value = .68; hb.inputs["Metallic"].default_value = 0
 nz, bp = hn.new("ShaderNodeTexNoise"), hn.new("ShaderNodeBump"); nz.inputs["Scale"].default_value = 130; bp.inputs["Strength"].default_value = .35; bp.inputs["Distance"].default_value = .004; hl.new(nz.outputs[0], bp.inputs["Height"]); hl.new(bp.outputs[0], hb.inputs["Normal"])
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def bird(peck, turn, lean):
@@ -175,6 +175,9 @@ sl = lamp((SX, SY + 1.6, 2.45), (SX, SY + 1.3, 0), .5, 0, (1, .66, .36)); bulbs.
 
 # ---------- Around the yard
 trees = [asset("island_tree_01"), asset("island_tree_02"), asset("island_tree_03"), asset("jacaranda_tree")]; bush = [asset("shrub_01"), asset("shrub_02"), asset("shrub_04")]; tuftc = [asset("grass_medium_01"), asset("grass_medium_02")]
+for m in {m for c in trees + bush for o in c.all_objects for m in getattr(o.data, "materials", []) if m and m.use_nodes}:  # leaves let light through
+    b = next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+    if b and b.inputs["Base Color"].links: h = m.node_tree.nodes.new("ShaderNodeHueSaturation"); h.inputs["Value"].default_value = 2.1; h.inputs["Saturation"].default_value = 1.08; m.node_tree.links.new(b.inputs["Base Color"].links[0].from_socket, h.inputs["Color"]); m.node_tree.links.new(h.outputs[0], b.inputs["Base Color"])
 for x, y, k, z in ((-19, 9, 3, 1.3), (52, 13, 0, 1.4), (-5.5, 12.500, 1, 1.15), (41, 14, 2, 1.3), (-24, -4, 1, 1.2), (-3, 33, 0, 1.0), (22, 38, 3, 1.2)): put(trees[k], (x, y, rise(x, y) - .05), rnd.uniform(0, 360), z)
 for _ in range(110):
     x, y = rnd.uniform(-85, 115), rnd.uniform(34, 125)
@@ -249,7 +252,7 @@ def set_frame(f):
     # The hour: low gold sun at the start, high and clear by the store, gone at lamp time.
     dusk = ease((hour - .7) / .3); day = ease(hour / .3) * (1 - ease((hour - .55) / .35)); el = keys(hour, [(0, 13), (.16, 24), (.3, 22), (.45, 30), (.66, 20), (.9, 6), (1, 2)]); az = keys(hour, [(0, 58), (.3, 22), (.45, -20), (.66, -34), (1, -62)])
     sun.rotation_euler = (R(90 - el), 0, R(az)); sun.data.energy = keys(hour, [(0, 5.2), (.3, 6.5), (.5, 6), (.75, 4.6), (.92, .4), (1, .05)]); sun.data.color = mix(mix((1, .62, .32), (1, .93, .82), day), (1, .45, .2), dusk)
-    blend.inputs[0].default_value = dusk; bg.inputs[1].default_value = mix(mix(.75, 1.0, day), .5, dusk); mp.inputs["Rotation"].default_value[2] = R(mix(200, 150, hour)); s.view_settings.exposure = keys(hour, [(0, .75), (.16, 2.0), (.3, 1.9), (.45, .9), (.66, .75), (.85, 1.0), (1, 1.75)])
+    blend.inputs[0].default_value = dusk; bg.inputs[1].default_value = mix(mix(.75, 1.0, day), .5, dusk); mp.inputs["Rotation"].default_value[2] = R(mix(200, 150, hour)); s.view_settings.exposure = keys(hour, [(0, 1.35), (.16, 2.7), (.3, 2.6), (.45, 1.15), (.66, 1.55), (.85, 1.5), (1, 2.1)]); tint.inputs[7].default_value = (*mix((1.25, .93, .68), (1, 1, 1), ease(hour / .3)), 1)
     on = ease((hour - .78) / .14); glow.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 60 * on; sl.data.energy = 90 * on
     for o in LAMPS: o.data.energy = 26 * on; o.hide_render = on <= 0
     lf = r if not u else r % LOOP
