@@ -243,7 +243,9 @@ def shot(f):
     i, u, r = where(f); A = STOPS[i]
     if not u: at, aim, lens, stop, hour = Vector(A["at"]), Vector(A["aim"]), A["lens"], A["stop"], A["hour"]; g = 2 * math.pi * r / LOOP; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); far = (aim - at).length; at = at + right * math.sin(g) * .004 * far + Vector((0, 0, math.sin(g * 2) * .0016 * far))
     else: B = STOPS[i + 1]; at = path(i, u); lead = ease(min(1, u * 1.12)); aim = Vector(A["aim"]).lerp(Vector(B["aim"]), lead); lens, stop, hour = mix(A["lens"], B["lens"], u), mix(A["stop"], B["stop"], u), mix(A["hour"], B["hour"], u)
-    if u and i in (0, 2, 3):  # look where you are going in the middle of a long way
+    if u and i == 2:  # back out of the door with the flock still in view, then turn to the store
+        mid = Vector((15, 4.6, 1.25)); aim = Vector(A["aim"]).lerp(mid, ease(min(1, u / .3))); to = (Vector(B["aim"]) - at).normalized(); far = (aim - at).length; k = ease(max(0, min(1, (u - .42) / .5))); aim = at + (aim - at).normalized().slerp(to, k) * mix(far, (Vector(B["aim"]) - at).length, k)
+    if u and i == 0:  # look where you are going in the middle of a long way
         ahead = path(i, min(1, u + .16)); k = math.sin(math.pi * u) ** 2 * .85; far = (aim - at).length; dirn = (aim - at).normalized().lerp((ahead - at + Vector((0, 0, -.06))).normalized() if (ahead - at).length > .01 else (aim - at).normalized(), k); aim = at + dirn.normalized() * max(1.5, far)
     return at, aim, lens, stop, hour
 def set_frame(f):
