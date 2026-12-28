@@ -25,14 +25,16 @@ for x, y, z in E["LAMPS"]:
 # ---------- The farm at the edge of town.
 before = set(bpy.data.objects); fsrc = (ROOT / "farm.py").read_text(encoding="utf8"); fsrc = fsrc[:fsrc.index("# ---------- The camera")].replace("s = reset()", "s = bpy.context.scene")
 F = dict(__name__="farm", __file__=str(ROOT / "farm.py")); exec(compile(fsrc, "farm.py", "exec"), F)
-hold = bpy.data.objects.new("farm", None); s.collection.objects.link(hold)
+for o in F["LAMPS"]: o.data.energy = 30
+gone = set(); hold = bpy.data.objects.new("farm", None); s.collection.objects.link(hold)
 for o in [o for o in bpy.data.objects if o not in before and o is not hold]:
     if o.name.startswith("ground") or o.type == "LIGHT" and o.data.type == "SUN": bpy.data.objects.remove(o); continue
     if o.parent is None and o.name in s.objects:
-        if (o.location.x - 16) ** 2 + (o.location.y - 5) ** 2 > 44 ** 2: bpy.data.objects.remove(o); continue
+        if (o.location.x - 16) ** 2 + (o.location.y - 5) ** 2 > 44 ** 2 and not any(q.type == "ARMATURE" for q in (o, *o.children_recursive)): gone.add(o.name); continue
         o.parent = hold
+F["HENS"][:] = [h for h in F["HENS"] if h[0].name not in gone]
+for o in [bpy.data.objects[q] for q in gone]: bpy.data.objects.remove(o)
 hold.location = FARM - Vector((8, 0, 0)); F["glow"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 60
-for o in F["LAMPS"]: o.data.energy = 30
 earth = F["earth"]; ring = [(math.cos(i / 48 * TAU) * (43 + 2 * math.sin(i * 1.7)) + FARM.x + 8, math.sin(i / 48 * TAU) * (30 + 2 * math.sin(i * 2.3)) + FARM.y + 8, .012) for i in range(48)] if (TAU := 2 * math.pi) else []
 mesh("yard", ring, [tuple(range(48))], earth)
 
