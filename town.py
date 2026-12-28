@@ -14,6 +14,8 @@ SHOP, GATE, STN, FARM = Vector((-60, road(-60) + 6.2, 0)), Vector((66, road(66) 
 # ---------- The estate and the town around it, with their lamps and windows lit.
 src = (ROOT / "estate_world.py").read_text(encoding="utf8"); src = src[:src.index('if J == "geo"')].replace("p_.parse_args()", 'p_.parse_args(["--light", "lamp", "--job", "town_film"])')
 E = dict(__name__="estate_world", __file__=str(ROOT / "estate_world.py")); exec(compile(src, "estate_world.py", "exec"), E); s = E["sc"]
+G = E["G0"] + .02  # floors stand just above the plots
+for q in (SHOP, GATE, STN, FARM): q.z = G
 clear = [(SHOP.x, SHOP.y + 5, 17), (GATE.x, GATE.y + 8, 17), (STN.x, STN.y + 9, 25), (FARM.x + 14, FARM.y + 8, 46)]
 free = lambda x, y, pad=0: all((x - p) ** 2 + (y - q) ** 2 > (r + pad) ** 2 for p, q, r in clear)
 keep = [q for q in E["SPOT"] if free(q[1], -q[2], 6)]; E["SPOT"][:] = keep; E["TREES"][:] = [t for t in E["TREES"] if free(t["p"][0], -t["p"][2])]
@@ -35,31 +37,32 @@ for o in [o for o in bpy.data.objects if o not in before and o is not hold]:
 F["HENS"][:] = [h for h in F["HENS"] if h[0].name not in gone]
 for o in [bpy.data.objects[q] for q in gone]: bpy.data.objects.remove(o)
 hold.location = FARM - Vector((8, 0, 0)); F["glow"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 60
-earth = F["earth"]; ring = [(math.cos(i / 48 * TAU) * (43 + 2 * math.sin(i * 1.7)) + FARM.x + 8, math.sin(i / 48 * TAU) * (30 + 2 * math.sin(i * 2.3)) + FARM.y + 8, .012) for i in range(48)] if (TAU := 2 * math.pi) else []
+earth = F["earth"]; ring = [(math.cos(i / 48 * TAU) * (43 + 2 * math.sin(i * 1.7)) + FARM.x + 8, math.sin(i / 48 * TAU) * (30 + 2 * math.sin(i * 2.3)) + FARM.y + 8, G + .012) for i in range(48)] if (TAU := 2 * math.pi) else []
 mesh("yard", ring, [tuple(range(48))], earth)
 
 # ---------- Things the three new places share.
 conc, wall, iron, plank = F["conc"], F["wall"], F["roof"], F["post"]
 paint = lambda n, c, r=.45: mat(n, c, r)
 def lit(n, c, p): return mat(n, (0, 0, 0), .5, 0, Emission_Color=(*c, 1), Emission_Strength=p)
-def lamp(at, w, col=(1, .74, .46), size=.5, kind="AREA", aim=None):
-    l_ = bpy.data.lights.new("l", kind); l_.energy = w; l_.color = col
+def lamp(at_, w, col=(1, .74, .46), size=.5, kind="AREA", aim=None):
+    at = Vector(at_) + Vector((0, 0, G)); l_ = bpy.data.lights.new("l", kind); l_.energy = w; l_.color = col
     if kind == "AREA": l_.size = size
     else: l_.shadow_soft_size = size
     o = bpy.data.objects.new("l", l_); s.collection.objects.link(o); o.location = at
     if aim: o.rotation_euler = (Vector(aim) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
     return o
-def words(t, at, size, m, turn=0, deep=.03):
+def words(t, at_, size, m, turn=0, deep=.03):
+    at = Vector(at_) + Vector((0, 0, G))
     c = bpy.data.curves.new(t, "FONT"); c.body = t; c.size = size; c.extrude = deep; c.align_x = "CENTER"; c.align_y = "CENTER"; o = bpy.data.objects.new(t, c); s.collection.objects.link(o); o.location = at; o.rotation_euler = (R(90), 0, R(turn)); c.materials.append(m); return o
-def B(o3, x0, y0, z0, x1, y1, z1, m): return box(o3.x + x0, o3.y + y0, z0, o3.x + x1, o3.y + y1, z1, m)
+def B(o3, x0, y0, z0, x1, y1, z1, m): return box(o3.x + x0, o3.y + y0, o3.z + z0, o3.x + x1, o3.y + y1, o3.z + z1, m)
 glass = mat("shopglass", (.9, .95, .95), .03, 0, Transmission_Weight=1, IOR=1.45)
 white, dark, green, deep = paint("white", (.75, .74, .7)), paint("dark", (.03, .032, .036)), paint("green", (.045, .19, .08)), paint("deepgreen", (.02, .075, .032))
 
 # ---------- The shop: an open front, full shelves, a till, goods by the door.
-P = SHOP; B(P, -6, -1.6, 0, 6, 8, .16, conc); B(P, -6, 7.8, .16, 6, 8, 4, wall)
+P = SHOP; B(P, -6, -1.6, -.4, 6, 8, .16, conc); B(P, -6, 7.8, .16, 6, 8, 4, wall)
 for x in (-6, 5.8): B(P, x, 0, .16, x + .2, 8, 4, wall)
 B(P, -6, 0, 3.15, 6, .22, 4.6, green); B(P, -6.2, -.1, 4.55, 6.2, 8.2, 4.75, conc); words("Asafo Provisions", (P.x, P.y - .03, 3.88), .78, lit("sign", (1, .93, .78), 5))
-for i in range(12): mesh("awn", [(P.x - 6 + i, P.y, 3.12), (P.x - 5 + i, P.y, 3.12), (P.x - 5 + i, P.y - 1.7, 2.62), (P.x - 6 + i, P.y - 1.7, 2.62)], [(0, 1, 2, 3)], white if i % 2 else green)
+for i in range(12): mesh("awn", [(P.x - 6 + i, P.y, G + 3.12), (P.x - 5 + i, P.y, G + 3.12), (P.x - 5 + i, P.y - 1.7, G + 2.62), (P.x - 6 + i, P.y - 1.7, G + 2.62)], [(0, 1, 2, 3)], white if i % 2 else green)
 packs = [mat(f"p{i}", c, .38, 0, Coat_Weight=.3) for i, c in enumerate(((.55, .06, .04), (.72, .42, .05), (.05, .16, .42), (.75, .72, .62), (.08, .3, .12), (.5, .2, .06), (.68, .1, .22), (.12, .36, .42)))]
 def shelf(x0, x1, y, depth, tiers=5):
     for t in range(tiers + 1): B(P, x0, y, .3 + t * .52, x1, y + depth, .33 + t * .52, white)
@@ -79,9 +82,9 @@ for x in (-3.6, 0, 3.6):
     for y in (1.6, 5.6): B(P, x - .6, y - .06, 3.6, x + .6, y + .06, 3.66, lit("tube", (1, .93, .8), 14)); lamp((P.x + x, P.y + y, 3.55), 95, (1, .88, .68), 1.1)
 
 # ---------- The gate: a walled compound, a cabin, a barrier, a guard on post.
-P = GATE; B(P, -13, 0, 0, -4.2, .25, 2.5, wall); B(P, 4.2, 0, 0, 13, .25, 2.5, wall); B(P, -13, -.05, 2.5, -4.2, .3, 2.62, conc); B(P, 4.2, -.05, 2.5, 13, .3, 2.62, conc); B(P, -4.2, -6, 0, 4.2, 14, .04, conc)
+P = GATE; B(P, -13, 0, 0, -4.2, .25, 2.5, wall); B(P, 4.2, 0, 0, 13, .25, 2.5, wall); B(P, -13, -.05, 2.5, -4.2, .3, 2.62, conc); B(P, 4.2, -.05, 2.5, 13, .3, 2.62, conc); B(P, -4.2, -2.9, -.1, 4.2, 14, .05, conc)
 for x in (-4.6, 4.2): B(P, x, -.15, 0, x + .4, .4, 3.1, wall); B(P, x - .08, -.23, 3.1, x + .48, .48, 3.22, conc); B(P, x + .1, .02, 3.22, x + .3, .22, 3.5, lit("post", (1, .8, .52), 26)); lamp((P.x + x + .2, P.y - .3, 3.4), 45, size=.1, kind="POINT")
-Q = P + Vector((5.6, -3.2, 0)); B(Q, 0, 0, 0, 2.4, 2.4, .18, conc)
+Q = P + Vector((5.6, -3.2, 0)); B(Q, 0, 0, -.4, 2.4, 2.4, .18, conc)
 for x0, x1, z0, z1 in ((0, 2.4, .18, 1.05), (0, .14, 1.05, 2.5), (2.26, 2.4, 1.05, 2.5), (0, 2.4, 2.3, 2.6)): B(Q, x0, 0, z0, x1, .1, z1, white); B(Q, x0, 2.3, z0, x1, 2.4, z1, white)
 B(Q, 0, 0, .18, .1, 2.4, 1.05, white); B(Q, 0, 0, 2.3, .1, 2.4, 2.6, white); B(Q, 2.3, 0, .18, 2.4, 2.4, 2.6, white); B(Q, -.35, -.45, 2.6, 2.75, 2.75, 2.74, dark); B(Q, .14, .03, 1.05, 2.26, .05, 2.3, glass)
 B(Q, .3, 1.5, .95, 2.1, 2.2, 1.0, plank); B(Q, .9, 1.9, 1.0, 1.5, 1.94, 1.4, lit("cctv", (.55, .72, 1), 4)); lamp((Q.x + 1.2, Q.y + 1.2, 2.25), 40, (1, .86, .66), .6)
@@ -92,7 +95,7 @@ for f_ in range(3):
     for i in range(6): B(P, -8 + i * 2.8, 14.95, 1.2 + f_ * 3.3, -6.4 + i * 2.8, 15.02, 2.7 + f_ * 3.3, lit(f"win{f_}{i}", rnd.choice(((1, .66, .36), (1, .78, .5))), 3.2) if rnd.random() < .7 else mat("off", (.015, .02, .03), .08)); B(P, -8.2 + i * 2.8, 14.2, .95 + f_ * 3.3, -6.2 + i * 2.8, 15, 1.05 + f_ * 3.3, conc)
 
 # ---------- The station: a lit canopy, two islands, four pumps, a small shop behind.
-P = STN; B(P, -17, -3.5, 0, 17, 16, .05, conc); can = B(P, -10, 0, 5.1, 10, 9.5, 5.2, white); pink = lit("fascia", (1, .1, .26), 2.6)
+P = STN; B(P, -17, -2.4, -.4, 17, 16, .05, conc); can = B(P, -10, 0, 5.1, 10, 9.5, 5.2, white); pink = lit("fascia", (1, .1, .26), 2.6)
 for q in ((-10, -.06, 10, .06), (-10, 9.44, 10, 9.56), (-10.06, 0, -9.94, 9.5), (9.94, 0, 10.06, 9.5)): B(P, q[0], q[1], 5.1, q[2], q[3], 5.95, white); B(P, q[0] - .012, q[1] - .012, 5.22, q[2] + .012, q[3] + .012, 5.42, pink)
 words("Odwira Fuels", (P.x - 5.2, P.y - .1, 5.68), .46, dark)
 for x in (-6.5, 6.5): B(P, x - .22, 4.5, 0, x + .22, 4.95, 5.1, white)
@@ -122,30 +125,62 @@ def model(path, at, turn, scale=1.0, tail=True):
     for o in new:
         if o.parent is e: o.parent = in_
     in_.location = (-(lo[0] + hi[0]) / 2 * k, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k); in_.scale = (k, k, k); e.location = at; e.rotation_euler = (0, 0, R(turn)); return e
-CARS = [model("estate_assets/sedan/sedan.glb", (STN.x - 4.4, STN.y + 2.7, .05), 0, 4.6), model("estate_assets/taxi/taxi.glb", (SHOP.x + 11, road(SHOP.x + 11) + 2.7, .03), 185.7, 4.5), model("estate_assets/sedan/sedan.glb", (24, road(24) - 2.7, .03), 5.7, 4.6)]
-person = F["person"]; keeper = person("buyer", (SHOP.x + 1.7, SHOP.y + 2.85, .16), 0, "talk", 30); shopper = person("keeper", (SHOP.x + 1.2, SHOP.y + .55, .16), 172, "idle", 0)
-has = (ROOT / "farm_assets/guard-raw.glb").exists(); guard = person("guard" if has else "attendant", (GATE.x + 2.3, GATE.y - 2.1, .04), 18, "idle" if has else "phone", 0); pump = person("attendant", (STN.x - 1.9, STN.y + 3.5, .05), -60, "phone", 60)
+CARS = [model("estate_assets/sedan/sedan.glb", (STN.x - 4.4, STN.y + 2.7, G + .05), 0, 4.6), model("estate_assets/taxi/taxi.glb", (SHOP.x + 11, road(SHOP.x + 11) + 2.7, .03), 185.7, 4.5), model("estate_assets/sedan/sedan.glb", (24, road(24) - 2.7, .03), 5.7, 4.6)]
+person = F["person"]; keeper = person("buyer", (SHOP.x + 1.7, SHOP.y + 2.85, G + .16), 0, "talk", 30); shopper = person("keeper", (SHOP.x + 1.2, SHOP.y + .55, G + .16), 172, "idle", 0)
+has = (ROOT / "farm_assets/guard-raw.glb").exists(); guard = person("guard" if has else "attendant", (GATE.x + 2.3, GATE.y - 2.1, G + .05), 18, "idle" if has else "phone", 0); pump = person("attendant", (STN.x - 1.9, STN.y + 3.5, G + .05), -60, "phone", 60)
+
+# ---------- What hides the edge of the world: land to the horizon, low hills, woods, trees and grass between the houses, evening haze.
+land = mat("land", (.075, .062, .03), .95); disc = mesh("landfar", [(math.cos(i / 96 * 6.28319) * 3600, math.sin(i / 96 * 6.28319) * 3600, -.6) for i in range(96)], [tuple(range(96))], land, 0)
+hv, hf = [], []
+for i in range(180):
+    q = i / 180 * 2 * math.pi; tall_ = 34 + 22 * math.sin(q * 3 + 1) + 13 * math.sin(q * 7 + 2) + 7 * math.sin(q * 17); hv += [(60 + math.cos(q) * d, 10 + math.sin(q) * d, z) for d, z in ((760, -2), (1050, max(9, tall_) * .72), (1350, max(12, tall_) * 1.25), (1900, -2))]
+for i in range(180):
+    for j in range(3): k = (i + 1) % 180; hf.append((i * 4 + j, i * 4 + j + 1, k * 4 + j + 1, k * 4 + j))
+mesh("hills", hv, hf, mat("hill", (.03, .042, .02), .95))
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+def bare(x, y, pad):
+    """True where only open plot lies below, so no tree stands in a road or a roof."""
+    for dx, dy in ((0, 0), (pad, 0), (-pad, 0), (0, pad), (0, -pad)):
+        ok, at, _, _, o, _ = s.ray_cast(dg, Vector((x + dx, y + dy, 70)), Vector((0, 0, -1)))
+        if not ok or not o.name.startswith("ground") or at.z < E["G0"] - .06: return False
+    return True
+wood, scrub, tufts = F["trees"], F["bush"], F["tuftc"]; put = F["put"]; n_ = 0
+for _ in range(1500):
+    x, y = rnd.uniform(-150, 250), rnd.uniform(-95, 150)
+    if n_ < 230 and free(x, y) and bare(x, y, 2.6): put(rnd.choice(wood), (x, y, G - .08), rnd.uniform(0, 360), rnd.uniform(.45, .95)); n_ += 1
+print("TREES", n_)
+for _ in range(900):
+    q, d = rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 1) ** .7 * 330 + 190; x, y = 55 + math.cos(q) * d * 1.15, 15 + math.sin(q) * d
+    if abs(y - road(x)) > 9 and (x < -150 or x > 235 or abs(y - 20) > 118): put(rnd.choice(wood), (x, y, -.3), rnd.uniform(0, 360), rnd.uniform(1.1, 2.2))
+for cx, cy, spread, n in ((SHOP.x, SHOP.y, 17, 1500), (GATE.x, GATE.y + 5, 16, 1500), (STN.x, STN.y + 6, 24, 1300), (FARM.x, FARM.y - 5, 17, 3000), (0, 2, 26, 2200)):
+    for _ in range(n):
+        x, y = rnd.gauss(cx, spread), rnd.gauss(cy, spread * .8)
+        if bare(x, y, .25): put(rnd.choice(tufts) if rnd.random() < .985 else rnd.choice(scrub), (x, y, G - .04), rnd.uniform(0, 360), rnd.uniform(.5, 1.2))
+hz = bpy.data.materials.new("haze"); hz.use_nodes = True; nt = hz.node_tree; nt.nodes.clear(); out_ = nt.nodes.new("ShaderNodeOutputMaterial"); lp = nt.nodes.new("ShaderNodeLightPath"); ab, em, ad = nt.nodes.new("ShaderNodeVolumeAbsorption"), nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeAddShader"); ab.inputs["Color"].default_value = (0, 0, 0, 1)
+def times(v): m = nt.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY"; m.inputs[1].default_value = v; nt.links.new(lp.outputs["Is Camera Ray"], m.inputs[0]); return m
+THICK = .0017; m1, haze = times(THICK), times(THICK); nt.links.new(m1.outputs[0], ab.inputs["Density"]); nt.links.new(haze.outputs[0], em.inputs["Strength"]); em.inputs["Color"].default_value = (.27, .2, .215, 1); nt.links.new(ab.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], out_.inputs["Volume"])
+air = box(-3400, -3400, -40, 3400, 3400, 420, hz, "air")
 
 # ---------- Light: the last of the sun, a deepening sky.
 bg = sky("qwantani_dusk_2_puresky", "4k", .5, 150, (.8, .86, 1.12)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(3); sun.data.color = (1, .5, .26); sun.rotation_euler = (R(84), 0, R(-62))
 s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s.cycles.transparent_max_bounces = 12; s.cycles.adaptive_threshold = .035; s.cycles.use_light_tree = True
 
 # ---------- The camera. at, aim, lens, exposure; tall screens get their own framing.
-def P_(o3, x, y, z): return Vector((o3.x + x, o3.y + y, z))
+def P_(o3, x, y, z): return Vector((o3.x + x, o3.y + y, o3.z + z))
 O = Vector((0, 0, 0))
 STOPS = [
-    dict(at=(-112, -52, 30), aim=(-10, 22, 2), lens=30, ev=1.9, hour=0, tall=((-104, -40, 27), (-42, 14, 6), 26)),
-    dict(at=P_(SHOP, -4.6, -9.6, 1.9), aim=P_(SHOP, .6, 2, 1.95), lens=30, ev=1.0, hour=.15, tall=(P_(SHOP, -3, -11, 1.9), P_(SHOP, 1, 2, 2.4), 25)),
-    dict(at=(-27, -9.5, 6.2), aim=(2, 17, 2.6), lens=30, ev=1.9, hour=.3, tall=((-21, -10, 5.4), (0, 15, 4), 25)),
-    dict(at=P_(GATE, -4.2, -8.8, 1.75), aim=P_(GATE, 2.6, 0, 1.75), lens=32, ev=1.5, hour=.45, tall=(P_(GATE, -1.6, -8.6, 1.7), P_(GATE, 2.6, 0, 2.2), 27)),
-    dict(at=P_(STN, -14.5, -7.2, 2.1), aim=P_(STN, 1, 6, 2.6), lens=28, ev=.9, hour=.6, tall=(P_(STN, -10.5, -9.5, 2.0), P_(STN, -1.4, 5, 3.3), 24)),
-    dict(at=P_(FARM, -19.5, -9.4, 2.5), aim=P_(FARM, -1, 2.4, 1.9), lens=30, ev=1.9, hour=.8, tall=(P_(FARM, -17.5, -10.6, 2.4), P_(FARM, -4.5, 2, 3), 25)),
-    dict(at=(196, -78, 62), aim=(64, 18, 0), lens=31, ev=2.2, hour=1, tall=((186, -62, 66), (82, 20, 0), 25))]
+    dict(at=(-112, -52, 30), aim=(-10, 22, 2), lens=30, ev=1.0, hour=0, tall=((-104, -40, 27), (-42, 14, 6), 26)),
+    dict(at=P_(SHOP, -4.6, -9.6, 1.9), aim=P_(SHOP, .6, 2, 1.95), lens=30, ev=.45, hour=.15, tall=(P_(SHOP, -3, -11, 1.9), P_(SHOP, 1, 2, 2.4), 25)),
+    dict(at=(-19, road(-19) + .4, 3.0), aim=(3, -3.5, 2.6), lens=27, ev=1.0, hour=.3, tall=((-15.5, road(-15) + 1, 3.0), (1, -3.5, 3.6), 24)),
+    dict(at=P_(GATE, -4.2, -8.8, 1.75), aim=P_(GATE, 2.6, 0, 1.75), lens=32, ev=.8, hour=.45, tall=(P_(GATE, -1.6, -8.6, 1.7), P_(GATE, 2.6, 0, 2.2), 27)),
+    dict(at=P_(STN, -14.5, -7.2, 2.1), aim=P_(STN, 1, 6, 2.6), lens=28, ev=.3, hour=.6, tall=(P_(STN, -10.5, -9.5, 2.0), P_(STN, -1.4, 5, 3.3), 24)),
+    dict(at=P_(FARM, -19.5, -9.4, 2.5), aim=P_(FARM, -1, 2.4, 1.9), lens=30, ev=1.0, hour=.8, tall=(P_(FARM, -17.5, -10.6, 2.4), P_(FARM, -4.5, 2, 3), 25)),
+    dict(at=(196, -78, 62), aim=(64, 18, 0), lens=31, ev=1.15, hour=1, tall=((186, -62, 66), (82, 20, 0), 25))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
 # The way between two stops bends through these: down to the street, along it, up over the walls.
 hi = lambda x, y, z: Vector((x, y, z))
-VIA = [[hi(-92, -20, 12)], [hi(-50, road(-50) - 2, 4.5)], [hi(18, road(18) - 6, 8), hi(48, road(48) - 3, 3.6)], [hi(74, road(74) - 1, 3.2)], [hi(104, road(104) - 3, 6)], [hi(150, 2, 22)]]
+VIA = [[hi(-92, -20, 12)], [hi(-50, road(-50) - 2, 4.5)], [hi(12, road(12), 5), hi(48, road(48) - 3, 3.6)], [hi(74, road(74) - 1, 3.2)], [hi(104, road(104) - 3, 6)], [hi(150, 2, 22)]]
 def ease(x): x = max(0.0, min(1.0, x)); return x * x * x * (x * (x * 6 - 15) + 10)
 mix = lambda p, q, t: p + (q - p) * t if not isinstance(p, tuple) else tuple(x + (y - x) * t for x, y in zip(p, q))
 def way(i, u):
@@ -174,7 +209,7 @@ def set_frame(f):
             if last: e.make_compatible(last); cam.rotation_euler = e
             last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
         s.frame_set(1)
-    s.view_settings.exposure = ev; bg.inputs[1].default_value = mix(.5, .3, hour); sun.data.energy = mix(1.6, .12, ease(hour * 1.4))
+    s.view_settings.exposure = ev; bg.inputs[1].default_value = mix(.5, .3, hour); sun.data.energy = mix(1.6, .12, ease(hour * 1.4)); haze.inputs[1].default_value = THICK * mix(1, .55, hour)
     lf = r if not u else r % LOOP; g = lf / LOOP
     for o, rh, off in F["HENS"]:
         k = F["pose_mesh"](*F["at_frame"](rh, (lf + off) % LOOP))
