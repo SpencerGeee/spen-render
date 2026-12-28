@@ -82,7 +82,7 @@ for x in (-3.6, 0, 3.6):
     for y in (1.6, 5.6): B(P, x - .6, y - .06, 3.6, x + .6, y + .06, 3.66, lit("tube", (1, .93, .8), 14)); lamp((P.x + x, P.y + y, 3.55), 95, (1, .88, .68), 1.1)
 
 # ---------- The gate: a walled compound, a cabin, a barrier, a guard on post.
-P = GATE; B(P, -13, 0, 0, -4.2, .25, 2.5, wall); B(P, 4.2, 0, 0, 13, .25, 2.5, wall); B(P, -13, -.05, 2.5, -4.2, .3, 2.62, conc); B(P, 4.2, -.05, 2.5, 13, .3, 2.62, conc); B(P, -4.2, -2.9, -.1, 4.2, 14, .05, conc)
+P = GATE; B(P, -13, 0, 0, -4.2, .25, 2.5, wall); B(P, 4.2, 0, 0, 13, .25, 2.5, wall); B(P, -13, -.05, 2.5, -4.2, .3, 2.62, conc); B(P, 4.2, -.05, 2.5, 13, .3, 2.62, conc); B(P, -4.2, -2.9, -.7, 6.4, 14, .05, conc)
 for x in (-4.6, 4.2): B(P, x, -.15, 0, x + .4, .4, 3.1, wall); B(P, x - .08, -.23, 3.1, x + .48, .48, 3.22, conc); B(P, x + .1, .02, 3.22, x + .3, .22, 3.5, lit("post", (1, .8, .52), 26)); lamp((P.x + x + .2, P.y - .3, 3.4), 45, size=.1, kind="POINT")
 Q = P + Vector((5.6, -3.2, 0)); B(Q, 0, 0, -.4, 2.4, 2.4, .18, conc)
 for x0, x1, z0, z1 in ((0, 2.4, .18, 1.05), (0, .14, 1.05, 2.5), (2.26, 2.4, 1.05, 2.5), (0, 2.4, 2.3, 2.6)): B(Q, x0, 0, z0, x1, .1, z1, white); B(Q, x0, 2.3, z0, x1, 2.4, z1, white)
@@ -90,9 +90,9 @@ B(Q, 0, 0, .18, .1, 2.4, 1.05, white); B(Q, 0, 0, 2.3, .1, 2.4, 2.6, white); B(Q
 B(Q, .3, 1.5, .95, 2.1, 2.2, 1.0, plank); B(Q, .9, 1.9, 1.0, 1.5, 1.94, 1.4, lit("cctv", (.55, .72, 1), 4)); lamp((Q.x + 1.2, Q.y + 1.2, 2.25), 40, (1, .86, .66), .6)
 B(P, 3.4, -1.3, 0, 3.75, -.95, 1.1, dark); arm = [B(P, 3.4 - (i + 1) * .75, -1.16, .93, 3.4 - i * .75, -1.09, 1.05, paint("red", (.6, .03, .02)) if i % 2 else white) for i in range(10)]
 for x in (-11, -8, 8, 11): lamp((P.x + x, P.y - .5, 2.45), 16, size=.08, kind="POINT"); B(P, x - .1, -.12, 2.3, x + .1, 0, 2.42, lit("w", (1, .78, .5), 18))
-flats = B(P, -9, 15, 0, 9, 25, 10.5, wall)
+flats = B(P, -9, 15, 0, 9, 25, 10.5, paint("render", (.5, .43, .33), .85))
 for f_ in range(3):
-    for i in range(6): B(P, -8 + i * 2.8, 14.95, 1.2 + f_ * 3.3, -6.4 + i * 2.8, 15.02, 2.7 + f_ * 3.3, lit(f"win{f_}{i}", rnd.choice(((1, .66, .36), (1, .78, .5))), 3.2) if rnd.random() < .7 else mat("off", (.015, .02, .03), .08)); B(P, -8.2 + i * 2.8, 14.2, .95 + f_ * 3.3, -6.2 + i * 2.8, 15, 1.05 + f_ * 3.3, conc)
+    for i in range(6): B(P, -8 + i * 2.8, 14.95, 1.2 + f_ * 3.3, -6.4 + i * 2.8, 15.02, 2.7 + f_ * 3.3, lit(f"win{f_}{i}", rnd.choice(((1, .66, .36), (1, .6, .28))), 1.0) if rnd.random() < .7 else mat("off", (.015, .02, .03), .08)); B(P, -8.2 + i * 2.8, 14.2, .95 + f_ * 3.3, -6.2 + i * 2.8, 15, 1.05 + f_ * 3.3, conc)
 
 # ---------- The station: a lit canopy, two islands, four pumps, a small shop behind.
 P = STN; B(P, -17, -2.4, -.4, 17, 16, .05, conc); can = B(P, -10, 0, 5.1, 10, 9.5, 5.2, white); pink = lit("fascia", (1, .1, .26), 2.6)
@@ -111,7 +111,7 @@ for cx in (-4.2, 4.2):
         for bp, c in zip(sp.bezier_points, ((x + .46, 4.6, 1.8), (x + .62, 4.3, .5), (x + .47, 4.58, 1.2))): bp.co = c; bp.handle_left_type = bp.handle_right_type = "AUTO"
         ho = bpy.data.objects.new("hose", cv); s.collection.objects.link(ho); ho.location = P; cv.materials.append(dark)
 B(P, -9, 13, 0, 9, 17.5, 3.6, wall); B(P, -9.2, 12.4, 3.6, 9.2, 17.7, 3.85, dark)
-for i in range(6): B(P, -8.4 + i * 2.8, 12.97, .4, -6 + i * 2.8, 13.02, 3, lit(f"sw{i}", (1, .84, .6), 3.4)); B(P, -8.4 + i * 2.8, 12.94, 1.1 + .5 * (i % 2), -6 + i * 2.8, 12.97, 1.16 + .5 * (i % 2), dark)
+for i in range(6): B(P, -8.4 + i * 2.8, 12.97, .4, -6 + i * 2.8, 13.02, 3, lit(f"sw{i}", (1, .74, .42), 1.5)); B(P, -8.4 + i * 2.8, 12.94, 1.1 + .5 * (i % 2), -6 + i * 2.8, 12.97, 1.16 + .5 * (i % 2), dark)
 B(P, 13.2, -1.6, 0, 15.6, -1.3, 6.4, dark)
 for i, (t, c) in enumerate((("15.00", (.55, .02, .1)), ("15.86", (.62, .4, .03)), ("17.20", (.03, .15, .4)))): B(P, 13.35, -1.64, 4.9 - i * 1.25, 15.45, -1.6, 5.95 - i * 1.25, paint(f"pr{i}", c)); words(t, (P.x + 14.4, P.y - 1.66, 5.42 - i * 1.25), .72, lit("pn", (1, .95, .85), 5), deep=.004)
 
@@ -144,6 +144,11 @@ def bare(x, y, pad):
         ok, at, _, _, o, _ = s.ray_cast(dg, Vector((x + dx, y + dy, 70)), Vector((0, 0, -1)))
         if not ok or not o.name.startswith("ground") or at.z < E["G0"] - .06: return False
     return True
+for m in E["LIT"]:  # windows glow warm, not white
+    q = m.node_tree.nodes["Principled BSDF"].inputs; q["Emission Strength"].default_value *= .4; q["Emission Color"].default_value = (1, .6, .28, 1)
+for m in {m for c in F["tuftc"] for o in c.all_objects for m in getattr(o.data, "materials", []) if m and m.use_nodes}:
+    q = next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+    if q and q.inputs["Base Color"].links: h = m.node_tree.nodes.new("ShaderNodeHueSaturation"); h.inputs["Value"].default_value = 2.6; m.node_tree.links.new(q.inputs["Base Color"].links[0].from_socket, h.inputs["Color"]); m.node_tree.links.new(h.outputs[0], q.inputs["Base Color"])
 wood, scrub, tufts = F["trees"], F["bush"], F["tuftc"]; put = F["put"]; n_ = 0
 for _ in range(1500):
     x, y = rnd.uniform(-150, 250), rnd.uniform(-95, 150)
@@ -158,11 +163,11 @@ for cx, cy, spread, n in ((SHOP.x, SHOP.y, 17, 1500), (GATE.x, GATE.y + 5, 16, 1
         if bare(x, y, .25): put(rnd.choice(tufts) if rnd.random() < .985 else rnd.choice(scrub), (x, y, G - .04), rnd.uniform(0, 360), rnd.uniform(.5, 1.2))
 hz = bpy.data.materials.new("haze"); hz.use_nodes = True; nt = hz.node_tree; nt.nodes.clear(); out_ = nt.nodes.new("ShaderNodeOutputMaterial"); lp = nt.nodes.new("ShaderNodeLightPath"); ab, em, ad = nt.nodes.new("ShaderNodeVolumeAbsorption"), nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeAddShader"); ab.inputs["Color"].default_value = (0, 0, 0, 1)
 def times(v): m = nt.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY"; m.inputs[1].default_value = v; nt.links.new(lp.outputs["Is Camera Ray"], m.inputs[0]); return m
-THICK = .0017; m1, haze = times(THICK), times(THICK); nt.links.new(m1.outputs[0], ab.inputs["Density"]); nt.links.new(haze.outputs[0], em.inputs["Strength"]); em.inputs["Color"].default_value = (.27, .2, .215, 1); nt.links.new(ab.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], out_.inputs["Volume"])
-air = box(-3400, -3400, -40, 3400, 3400, 420, hz, "air")
+THICK = .0012; m1, haze = times(THICK), times(THICK); nt.links.new(m1.outputs[0], ab.inputs["Density"]); nt.links.new(haze.outputs[0], em.inputs["Strength"]); em.inputs["Color"].default_value = (.3, .2, .17, 1); nt.links.new(ab.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], out_.inputs["Volume"])
+air = box(-3400, -3400, -40, 3400, 3400, 260, hz, "air")
 
 # ---------- Light: the last of the sun, a deepening sky.
-bg = sky("qwantani_dusk_2_puresky", "4k", .5, 150, (.8, .86, 1.12)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(3); sun.data.color = (1, .5, .26); sun.rotation_euler = (R(84), 0, R(-62))
+bg = sky("qwantani_dusk_2_puresky", "4k", .5, 263, (.92, .88, 1.0)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(3); sun.data.color = (1, .5, .26); sun.rotation_euler = (R(83), 0, R(218))
 s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s.cycles.transparent_max_bounces = 12; s.cycles.adaptive_threshold = .035; s.cycles.use_light_tree = True
 
 # ---------- The camera. at, aim, lens, exposure; tall screens get their own framing.
@@ -171,11 +176,11 @@ O = Vector((0, 0, 0))
 STOPS = [
     dict(at=(-112, -52, 30), aim=(-10, 22, 2), lens=30, ev=1.0, hour=0, tall=((-104, -40, 27), (-42, 14, 6), 26)),
     dict(at=P_(SHOP, -4.6, -9.6, 1.9), aim=P_(SHOP, .6, 2, 1.95), lens=30, ev=.45, hour=.15, tall=(P_(SHOP, -3, -11, 1.9), P_(SHOP, 1, 2, 2.4), 25)),
-    dict(at=(-19, road(-19) + .4, 3.0), aim=(3, -3.5, 2.6), lens=27, ev=1.0, hour=.3, tall=((-15.5, road(-15) + 1, 3.0), (1, -3.5, 3.6), 24)),
-    dict(at=P_(GATE, -4.2, -8.8, 1.75), aim=P_(GATE, 2.6, 0, 1.75), lens=32, ev=.8, hour=.45, tall=(P_(GATE, -1.6, -8.6, 1.7), P_(GATE, 2.6, 0, 2.2), 27)),
+    dict(at=(-13, road(-13) + .2, 2.5), aim=(4.5, -3.4, 3.1), lens=27, ev=1.15, hour=.3, tall=((-12.5, road(-12) + 1.4, 2.6), (1.5, -3.5, 4.4), 24)),
+    dict(at=P_(GATE, -4.2, -8.8, 1.75), aim=P_(GATE, 2.6, 0, 1.75), lens=32, ev=.95, hour=.45, tall=(P_(GATE, -1.6, -8.6, 1.7), P_(GATE, 2.6, 0, 2.2), 27)),
     dict(at=P_(STN, -14.5, -7.2, 2.1), aim=P_(STN, 1, 6, 2.6), lens=28, ev=.3, hour=.6, tall=(P_(STN, -10.5, -9.5, 2.0), P_(STN, -1.4, 5, 3.3), 24)),
-    dict(at=P_(FARM, -19.5, -9.4, 2.5), aim=P_(FARM, -1, 2.4, 1.9), lens=30, ev=1.0, hour=.8, tall=(P_(FARM, -17.5, -10.6, 2.4), P_(FARM, -4.5, 2, 3), 25)),
-    dict(at=(196, -78, 62), aim=(64, 18, 0), lens=31, ev=1.15, hour=1, tall=((186, -62, 66), (82, 20, 0), 25))]
+    dict(at=P_(FARM, -19.5, -9.4, 2.5), aim=P_(FARM, -1, 2.4, 1.9), lens=30, ev=1.45, hour=.8, tall=(P_(FARM, -17.5, -10.6, 2.4), P_(FARM, -4.5, 2, 3), 25)),
+    dict(at=(196, -78, 62), aim=(64, 18, 0), lens=31, ev=1.35, hour=1, tall=((186, -62, 66), (82, 20, 0), 25))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
 # The way between two stops bends through these: down to the street, along it, up over the walls.
@@ -199,7 +204,7 @@ def shot(f):
         at, aim = Vector(A["at"]), Vector(A["aim"]); g = 2 * math.pi * r / LOOP; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); d = min(30, (aim - at).length); return at + right * math.sin(g) * .004 * d + Vector((0, 0, math.sin(2 * g) * .0016 * d)), aim, A["lens"], A["ev"], A["hour"]
     B_ = STOPS[i + 1]; at = way(i, u); d0, d1 = (Vector(A["aim"]) - Vector(A["at"])).normalized(), (Vector(B_["aim"]) - Vector(B_["at"])).normalized(); go = (way(i, min(1, u + .08)) - way(i, max(0, u - .02))).normalized(); go.z = go.z * .6 - .08; go.normalize()
     k = math.sin(math.pi * u) ** 2 * .7; d = d0.slerp(d1, ease(u)).lerp(go, k).normalized(); return at, at + d * mix((Vector(A["aim"]) - Vector(A["at"])).length, (Vector(B_["aim"]) - Vector(B_["at"])).length, u), mix(A["lens"], B_["lens"], u), mix(A["ev"], B_["ev"], u), mix(A["hour"], B_["hour"], u)
-cam = camera(30, 4); cam.data.dof.use_dof = False; cam.data.clip_end = 900; s.render.motion_blur_shutter = .4
+cam = camera(30, 4); cam.data.dof.use_dof = False; cam.data.clip_end = 9000; s.render.motion_blur_shutter = .4
 def set_frame(f):
     f = int(f); i, u, r = where(f); at, aim, lens, ev, hour = shot(f); cam.data.lens = lens; cam.data.shift_x = 0 if TALL else -.13; cam.data.shift_y = -.07 if TALL else 0; cam.animation_data_clear(); look(cam, at, aim); s.render.use_motion_blur = u > 0
     if u:
@@ -217,5 +222,5 @@ def set_frame(f):
     # Everyone breathes there and back once in each rest, so the loop has no join.
     for x, start, speed in F["PEOPLE"]: L_ = x.action_frame_end - x.action_frame_start; x.strip_time = x.action_frame_start + min(L_, start + (1 - math.cos(2 * math.pi * g)) * 20)
 s.render.fps = 24
-if a.shot == "stops": a.frames = ",".join(str(i * (LOOP + MOVE)) for i in map(int, a.frames.split(",")))
+if a.shot == "stops": a.frames = ",".join(str(round(float(i) * (LOOP + MOVE)) + (LOOP // 2 if "." in i else 0)) for i in a.frames.split(","))
 a.shot = "t" if TALL else "w"; s.frame_set(1); print("OBJECTS", len(s.objects)); render(a, lambda t: set_frame(round(t * (TOTAL - 1))), TOTAL)
