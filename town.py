@@ -167,8 +167,8 @@ THICK = .0012; m1, haze = times(THICK), times(THICK); nt.links.new(m1.outputs[0]
 air = box(-3400, -3400, -40, 3400, 3400, 260, hz, "air")
 
 # ---------- Light: the last of the sun, a deepening sky.
-bg = sky("qwantani_dusk_2_puresky", "4k", .5, 263, (.92, .88, 1.0)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(3); sun.data.color = (1, .5, .26); sun.rotation_euler = (R(83), 0, R(218))
-s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s.cycles.transparent_max_bounces = 12; s.cycles.adaptive_threshold = .035; s.cycles.use_light_tree = True
+bg = sky("qwantani_dusk_2_puresky", "4k", .5, 263, (1, .9, .94)); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(3); sun.data.color = (1, .5, .26); sun.rotation_euler = (R(83), 0, R(218))
+s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s.cycles.transparent_max_bounces = 48; s.cycles.adaptive_threshold = .035; s.cycles.use_light_tree = True
 
 # ---------- The camera. at, aim, lens, exposure; tall screens get their own framing.
 def P_(o3, x, y, z): return Vector((o3.x + x, o3.y + y, o3.z + z))
@@ -203,6 +203,7 @@ def shot(f):
     if not u:
         at, aim = Vector(A["at"]), Vector(A["aim"]); g = 2 * math.pi * r / LOOP; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); d = min(30, (aim - at).length); return at + right * math.sin(g) * .004 * d + Vector((0, 0, math.sin(2 * g) * .0016 * d)), aim, A["lens"], A["ev"], A["hour"]
     B_ = STOPS[i + 1]; at = way(i, u); d0, d1 = (Vector(A["aim"]) - Vector(A["at"])).normalized(), (Vector(B_["aim"]) - Vector(B_["at"])).normalized(); go = (way(i, min(1, u + .08)) - way(i, max(0, u - .02))).normalized(); go.z = go.z * .6 - .08; go.normalize()
+    if i == N - 2: return at, Vector(A["aim"]).lerp(Vector(B_["aim"]), ease(u * 1.15)), mix(A["lens"], B_["lens"], u), mix(A["ev"], B_["ev"], u), mix(A["hour"], B_["hour"], u)  # leaving: eyes stay on the farm, then the town
     k = math.sin(math.pi * u) ** 2 * .7; d = d0.slerp(d1, ease(u)).lerp(go, k).normalized(); return at, at + d * mix((Vector(A["aim"]) - Vector(A["at"])).length, (Vector(B_["aim"]) - Vector(B_["at"])).length, u), mix(A["lens"], B_["lens"], u), mix(A["ev"], B_["ev"], u), mix(A["hour"], B_["hour"], u)
 cam = camera(30, 4); cam.data.dof.use_dof = False; cam.data.clip_end = 9000; s.render.motion_blur_shutter = .4
 def set_frame(f):
