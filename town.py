@@ -18,7 +18,7 @@ G = E["G0"] + .02  # floors stand just above the plots
 for q in (SHOP, GATE, STN, FARM): q.z = G
 clear = [(SHOP.x, SHOP.y + 5, 17), (GATE.x, GATE.y + 8, 17), (STN.x, STN.y + 9, 25), (FARM.x + 14, FARM.y + 8, 46)]
 free = lambda x, y, pad=0: all((x - p) ** 2 + (y - q) ** 2 > (r + pad) ** 2 for p, q, r in clear)
-keep = [q for q in E["SPOT"] if free(q[1], -q[2], 6)]; E["SPOT"][:] = keep; E["TREES"][:] = [t for t in E["TREES"] if free(t["p"][0], -t["p"][2])]
+keep = [q for q in E["SPOT"] if free(q[1], -q[2], 6)]; E["SPOT"][:] = keep; E["TREES"][:] = [t for t in E["TREES"] if t["k"] not in ("grass", "shrub") and free(t["p"][0], -t["p"][2])]
 E["daylight"] = lambda: None; E["scene"](4, gmap="near")
 far, *_ = E["ground"](E["FAR"], 2048, False); far.location.z -= .03
 for x, y, z in E["LAMPS"]:

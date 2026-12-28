@@ -8,7 +8,7 @@ frame = lambda i: src / f"{cut}-{i:03d}.png"; total = n * LOOP + (n - 1) * MOVE;
 if gone: sys.exit(f"{len(gone)} frames missing: {gone[:20]}")
 def clip(name, ids):
     lst = src / "list.txt"; lst.write_text("".join(f"file '{frame(i).name}'\nduration {1 / 24}\n" for i in ids))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-r", "24", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", "fps=24,scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-frames:v", str(len(ids)), "-c:v", "libx264", "-preset", "veryslow", "-crf", crf, "-tune", "film", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "-an", str(dst / f"{cut}-{name}.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-r", "24", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", "fps=24,scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-frames:v", str(len(ids)), "-c:v", "libx264", "-preset", "slower", "-profile:v", "high", "-level", "4.2", "-refs", "3", "-bf", "2", "-crf", crf, "-tune", "film", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "-an", str(dst / f"{cut}-{name}.mp4")], check=True)
 for i in range(n):
     a = i * (LOOP + MOVE); clip(str(i), range(a, a + LOOP)); Image.open(frame(a)).convert("RGB").save(dst / f"{cut}-{i}.webp", quality=82, method=6)
     if i < n - 1: m = list(range(a + LOOP, a + LOOP + MOVE)); clip(f"{i}-{i + 1}", m); clip(f"{i + 1}-{i}", m[::-1])
