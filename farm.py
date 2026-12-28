@@ -15,7 +15,7 @@ blend = n.new("ShaderNodeMix"); blend.data_type = "RGBA"; l.new(dome("qwantani_s
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); bpy.context.collection.objects.link(sun); sun.data.angle = .02
 
 # ---------- Surfaces
-earth, litter, wall, roof, rust, post, conc = pbr("red_laterite_soil_stones", .22, "2k", (.95, .72, .6)), pbr("wood_chips", .9, "2k", (.95, .8, .6)), pbr("white_plaster_rough_01", .5, "2k", (.98, .93, .84)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("rusty_corrugated_iron", .45, "2k"), pbr("weathered_planks", .8, "1k", (.62, .5, .4)), pbr("dirty_concrete", .4, "2k", (.82, .8, .77))
+earth, litter, wall, roof, rust, post, conc = pbr("red_laterite_soil_stones", .22, "2k", (.95, .72, .6)), pbr("wood_chips", .9, "2k", (.95, .8, .6)), pbr("white_plaster_rough_01", .5, "2k", (1, .97, .9)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("rusty_corrugated_iron", .45, "2k"), pbr("weathered_planks", .8, "2k", (1, .86, .7)), pbr("dirty_concrete", .4, "2k", (.82, .8, .77))
 def plastic(name, c): return mat(name, c, .32, 0, Subsurface_Weight=.12, Coat_Weight=.15)
 red, blue, yellow = plastic("red", (.62, .02, .02)), plastic("blue", (.02, .12, .5)), plastic("yellow", (.85, .5, .03)); steel = mat("steel", (.55, .56, .58), .3, 1); pulp = mat("pulp", (.36, .33, .31), .95)
 def shellmat(c):
@@ -175,12 +175,12 @@ sl = lamp((SX, SY + 1.6, 2.45), (SX, SY + 1.3, 0), .5, 0, (1, .66, .36)); bulbs.
 
 # ---------- Around the yard
 trees = [asset("island_tree_01"), asset("island_tree_02"), asset("island_tree_03"), asset("jacaranda_tree")]; bush = [asset("shrub_01"), asset("shrub_02"), asset("shrub_04")]; tuftc = [asset("grass_medium_01"), asset("grass_medium_02")]
-for x, y, k, z in ((-19, 9, 3, 1.3), (39, -8, 0, 1.4), (-5.5, 12.500, 1, 1.15), (41, 14, 2, 1.3), (-24, -4, 1, 1.2), (2, 30, 0, 1.5), (20, 33, 3, 1.5)): put(trees[k], (x, y, rise(x, y) - .05), rnd.uniform(0, 360), z)
+for x, y, k, z in ((-19, 9, 3, 1.3), (52, 13, 0, 1.4), (-5.5, 12.500, 1, 1.15), (41, 14, 2, 1.3), (-24, -4, 1, 1.2), (-3, 33, 0, 1.0), (22, 38, 3, 1.2)): put(trees[k], (x, y, rise(x, y) - .05), rnd.uniform(0, 360), z)
 for _ in range(110):
     x, y = rnd.uniform(-85, 115), rnd.uniform(34, 125)
     put(rnd.choice(trees), (x, y, rise(x, y) - .1), rnd.uniform(0, 360), rnd.uniform(1.1, 2.1))
 for _ in range(26):
-    x, y = rnd.choice((rnd.uniform(-60, -28), rnd.uniform(74, 100))), rnd.uniform(-40, 34); put(rnd.choice(trees), (x, y, rise(x, y) - .1), rnd.uniform(0, 360), rnd.uniform(1, 1.7))
+    x, y = rnd.choice((rnd.uniform(-64, -34), rnd.uniform(84, 110))), rnd.uniform(4, 34); put(rnd.choice(trees), (x, y, rise(x, y) - .1), rnd.uniform(0, 360), rnd.uniform(1, 1.7))
 def grassy(x, y): return not (-17 < x < 72 and -1.2 < y < 11) and not (5 < x < 37 and 15.500 < y < 27.5) and (y < -7.5 or y > 11.5 or x < -18) and not abs(y + 3.6 - x * .05) < 1.5
 for _ in range(5200):
     x, y = rnd.gauss(6, 22), rnd.gauss(-2, 17)
@@ -205,9 +205,11 @@ def person(name, at, turn, clip, start=0, speed=1.0):
             for x in t.strips: PEOPLE.append((x, start, speed)); LEN = x.frame_end - x.frame_start; print("CLIP", name, t.name, LEN); x.use_animated_time = True; x.extrapolation = "HOLD"
     ad.action = None; return hold
 PEOPLE = []
-att = person("attendant", (3.4, 4.6, .1), -118, "phone"); keep = person("keeper", (SX + .1, SY + 1.95, .06), 0, "note", 20); buy = person("buyer", (SX + 1.3, SY - .55, 0), 158, "talk", 10); walker = person("attendant", (0, 0, 0), 0, "walk")
-def phone_in(hand):
-    return None
+att = person("attendant", (3.4, 4.6, .1), -118, "phone", 110); keep = person("keeper", (SX + .1, SY + 1.95, .06), 0, "note", 20); buy = person("buyer", (SX + 1.3, SY - .55, 0), 158, "talk", 10); walker = person("attendant", (0, 0, 0), 0, "walk")
+hand = next(o for o in bpy.data.objects if o.type == "ARMATURE" and o.parent is att); slab = box(-.037, -.004, -.075, .037, .004, .075, mat("phone", (.01, .01, .012), .2, 0, Coat_Weight=1)); scr = box(-.034, -.0052, -.07, .034, -.0045, .07, mat("screen", (0, 0, 0), .2, 0, Emission_Color=(.75, .85, 1, 1), Emission_Strength=2.2)); scr.parent = slab; scr.location = (0, -.0048, .005)
+def phone_in():
+    """The phone lies in the hand and faces the eyes."""
+    bpy.context.view_layer.update(); M = hand.matrix_world; q = {k: M @ hand.pose.bones[k].tail for k in ("Bip01 R Hand", "Bip01 Head")}; up = (q["Bip01 Head"] - q["Bip01 R Hand"]).normalized(); slab.location = q["Bip01 R Hand"] + up * .035; slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
 
 # ---------- The camera: at, aim, lens (wide), f-stop, hour. One line through the farm.
 STOPS = [
@@ -245,9 +247,9 @@ def set_frame(f):
     f = int(f); i, u, r = where(f); at, aim, lens, stop, hour = shot(f)
     cam.data.lens = lens; cam.data.shift_y = -.05 if TALL else 0; side = (aim - at).cross(Vector((0, 0, 1))).normalized(); cam.data.shift_x = 0 if TALL else -.13; look(cam, at, aim); cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = (aim - at).length
     # The hour: low gold sun at the start, high and clear by the store, gone at lamp time.
-    dusk = ease((hour - .7) / .3); day = ease(hour / .3) * (1 - ease((hour - .55) / .35)); el = keys(hour, [(0, 9), (.3, 30), (.5, 40), (.75, 13), (1, 1)]); az = keys(hour, [(0, 62), (.5, 150), (.75, 232), (1, 246)])
-    sun.rotation_euler = (R(90 - el), 0, R(az)); sun.data.energy = keys(hour, [(0, 3.4), (.3, 4.6), (.5, 5), (.75, 3.2), (.92, .25), (1, .04)]); sun.data.color = mix(mix((1, .62, .32), (1, .93, .82), day), (1, .45, .2), dusk)
-    blend.inputs[0].default_value = dusk; bg.inputs[1].default_value = mix(mix(.75, 1.0, day), .42, dusk); mp.inputs["Rotation"].default_value[2] = R(mix(200, 150, hour)); s.view_settings.exposure = keys(hour, [(0, .25), (.16, .95), (.3, 1.0), (.45, .55), (.66, .2), (1, .75)])
+    dusk = ease((hour - .7) / .3); day = ease(hour / .3) * (1 - ease((hour - .55) / .35)); el = keys(hour, [(0, 13), (.16, 24), (.3, 22), (.45, 30), (.66, 20), (.9, 6), (1, 2)]); az = keys(hour, [(0, 58), (.3, 22), (.45, -20), (.66, -34), (1, -62)])
+    sun.rotation_euler = (R(90 - el), 0, R(az)); sun.data.energy = keys(hour, [(0, 5.2), (.3, 6.5), (.5, 6), (.75, 4.6), (.92, .4), (1, .05)]); sun.data.color = mix(mix((1, .62, .32), (1, .93, .82), day), (1, .45, .2), dusk)
+    blend.inputs[0].default_value = dusk; bg.inputs[1].default_value = mix(mix(.75, 1.0, day), .5, dusk); mp.inputs["Rotation"].default_value[2] = R(mix(200, 150, hour)); s.view_settings.exposure = keys(hour, [(0, .75), (.16, 2.0), (.3, 1.9), (.45, .9), (.66, .75), (.85, 1.0), (1, 1.75)])
     on = ease((hour - .78) / .14); glow.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 60 * on; sl.data.energy = 90 * on
     for o in LAMPS: o.data.energy = 26 * on; o.hide_render = on <= 0
     lf = r if not u else r % LOOP
@@ -256,6 +258,7 @@ def set_frame(f):
         if o.data is not k: o.data = k
     for x, start, speed in PEOPLE:
         g = lf / LOOP; L_ = x.action_frame_end - x.action_frame_start; back = start + (1 - math.cos(2 * math.pi * g)) * .5 * 40; x.strip_time = x.action_frame_start + min(L_, back) if "walk" not in x.name.lower() else x.action_frame_start + (f * 1.25) % L_
+    phone_in()
     # One person crosses the yard at dawn and again at dusk.
     if i == 0: walker.location = (6.2 + lf * .045 - 1.3, -2.6, 0); walker.rotation_euler = (0, 0, R(90)); walker.scale = (1, 1, 1)
     elif i == 5 or (i == 4 and u > .5): walker.location = (-1.2 + (lf if i == 5 else 0) * .045, -2.0, 0); walker.rotation_euler = (0, 0, R(90)); walker.scale = (1, 1, 1)
