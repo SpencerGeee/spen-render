@@ -15,7 +15,7 @@ blend = n.new("ShaderNodeMix"); blend.data_type = "RGBA"; l.new(dome("qwantani_s
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); bpy.context.collection.objects.link(sun); sun.data.angle = .02
 
 # ---------- Surfaces
-earth, litter, wall, roof, rust, post, conc = pbr("red_laterite_soil_stones", .22, "2k", (1, .74, .46)), pbr("wood_chips", .9, "2k", (1.7, 1.35, .95)), pbr("white_plaster_rough_01", .5, "2k", (1, .97, .9)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("rusty_corrugated_iron", .45, "2k"), pbr("weathered_planks", .8, "2k", (1, .86, .7)), pbr("dirty_concrete", .4, "2k", (.82, .8, .77))
+earth, litter, wall, roof, rust, post, conc = pbr("red_laterite_soil_stones", .22, "2k", (1, .74, .46)), pbr("wood_chips", .9, "2k", (2.6, 2.0, 1.35)), pbr("white_plaster_rough_01", .5, "2k", (1, .97, .9)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("rusty_corrugated_iron", .45, "2k"), pbr("weathered_planks", .8, "2k", (1, .86, .7)), pbr("dirty_concrete", .4, "2k", (.82, .8, .77))
 def plastic(name, c): return mat(name, c, .32, 0, Subsurface_Weight=.12, Coat_Weight=.15)
 red, blue, yellow = plastic("red", (.62, .02, .02)), plastic("blue", (.02, .12, .5)), plastic("yellow", (.85, .5, .03)); steel = mat("steel", (.55, .56, .58), .3, 1); pulp = mat("pulp", (.36, .33, .31), .95)
 def shellmat(c):
