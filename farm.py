@@ -223,7 +223,7 @@ STOPS = [
     dict(at=(SX - 3.7, SY - 4.0, 1.6), aim=(SX + .7, SY + .9, 1.12), lens=36, stop=4, hour=.66, tall=((SX - 2.2, SY - 4.6, 1.55), (SX + .55, SY + .8, 1.5), 28)),
     dict(at=(-13.5, -13.5, 3.4), aim=(9, 5, 2.2), lens=31, stop=8, hour=1.0, tall=((-9.5, -14.500, 3.2), (6, 4.2, 4.0), 25))]
 # Between two stops the way bends through these points, so it goes through doors, not walls.
-VIA = [[(-3.2, .2, 1.7), (-1.0, 4.2, 1.6)], [(3.0, 3.2, 1.15)], [(3.2, 4.0, 1.5), (-1.2, 4.6, 1.7), (-7.2, .2, 1.7)], [(SX - 2.0, SY - 1.9, 1.5)], [(SX - 4.5, SY - 8, 2.4)]]
+VIA = [[(-3.2, .2, 1.7), (-1.0, 4.2, 1.6)], [(3.0, 3.2, 1.15)], [(3.3, 2.8, 1.35), (-1.2, 4.2, 1.65), (-6.5, -1.4, 1.75), (SX + .6, SY - 3.3, 1.65), (SX - 1.35, SY - 1.7, 1.5)], [(SX - 2.0, SY - 1.9, 1.5)], [(SX - 4.5, SY - 8, 2.4)]]
 def path(i, u):
     """Point u of the way along move i, at an even pace on a curve through its points."""
     P = [Vector(X["at"]) for X in (STOPS[i],)] + [Vector(v) for v in VIA[i]] + [Vector(STOPS[i + 1]["at"])]; P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]; pts = []
@@ -233,7 +233,7 @@ def path(i, u):
     pts.append(P[-2]); d = [0]
     for p, q in zip(pts, pts[1:]): d.append(d[-1] + (q - p).length)
     g = u * d[-1]; k = next((k for k in range(len(d) - 1) if d[k + 1] >= g), len(d) - 2); return pts[k].lerp(pts[k + 1], (g - d[k]) / max(1e-6, d[k + 1] - d[k]))
-W_, H_ = map(int, a.size.split("x")); TALL = H_ > W_; cam = camera(30, 5); cam.data.sensor_fit = "HORIZONTAL"
+W_, H_ = map(int, a.size.split("x")); TALL = H_ > W_; cam = camera(30, 5); bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"; s.render.motion_blur_shutter = .5; cam.data.sensor_fit = "HORIZONTAL"
 if TALL:
     for X in STOPS: X["at"], X["aim"], X["lens"] = X["tall"]
 def where(f):
@@ -244,13 +244,22 @@ def shot(f):
     if not u: at, aim, lens, stop, hour = Vector(A["at"]), Vector(A["aim"]), A["lens"], A["stop"], A["hour"]; g = 2 * math.pi * r / LOOP; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); far = (aim - at).length; at = at + right * math.sin(g) * .004 * far + Vector((0, 0, math.sin(g * 2) * .0016 * far))
     else: B = STOPS[i + 1]; at = path(i, u); lead = ease(min(1, u * 1.12)); aim = Vector(A["aim"]).lerp(Vector(B["aim"]), lead); lens, stop, hour = mix(A["lens"], B["lens"], u), mix(A["stop"], B["stop"], u), mix(A["hour"], B["hour"], u)
     if u and i == 2:  # back out of the door with the flock still in view, then turn to the store
-        mid = Vector((15, 4.6, 1.25)); aim = Vector(A["aim"]).lerp(mid, ease(min(1, u / .3))); to = (Vector(B["aim"]) - at).normalized(); far = (aim - at).length; k = ease(max(0, min(1, (u - .42) / .5))); aim = at + (aim - at).normalized().slerp(to, k) * mix(far, (Vector(B["aim"]) - at).length, k)
+        mid = Vector((15, 4.6, 1.25)); aim = Vector(A["aim"]).lerp(mid, ease(min(1, u / .3))); to = (Vector((SX + .2, SY + 1.5, 1.45)).lerp(Vector(B["aim"]), ease(max(0, min(1, (u - .66) / .32)))) - at).normalized(); far = (aim - at).length; k = ease(max(0, min(1, (u - .3) / .4))); aim = at + (aim - at).normalized().slerp(to, k) * mix(far, (Vector(B["aim"]) - at).length, k)
     if u and i == 0:  # look where you are going in the middle of a long way
         ahead = path(i, min(1, u + .16)); k = math.sin(math.pi * u) ** 2 * .85; far = (aim - at).length; dirn = (aim - at).normalized().lerp((ahead - at + Vector((0, 0, -.06))).normalized() if (ahead - at).length > .01 else (aim - at).normalized(), k); aim = at + dirn.normalized() * max(1.5, far)
     return at, aim, lens, stop, hour
 def set_frame(f):
     f = int(f); i, u, r = where(f); at, aim, lens, stop, hour = shot(f)
     cam.data.lens = lens; cam.data.shift_y = -.05 if TALL else 0; side = (aim - at).cross(Vector((0, 0, 1))).normalized(); cam.data.shift_x = 0 if TALL else -.13; look(cam, at, aim); cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = (aim - at).length
+    # Real camera blur on the moves: the shutter sees where the camera was and where it goes.
+    cam.animation_data_clear(); s.render.use_motion_blur = u > 0
+    if u:
+        last = None
+        for k, g in ((0, f - 1), (1, f), (2, f + 1)):
+            p = shot(max(0, min(TOTAL - 1, g))); look(cam, p[0], p[1]); e = cam.rotation_euler.copy()
+            if last: e.make_compatible(last); cam.rotation_euler = e
+            last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
+        s.frame_set(1)
     # The hour: low gold sun at the start, high and clear by the store, gone at lamp time.
     dusk = ease((hour - .7) / .3); day = ease(hour / .3) * (1 - ease((hour - .55) / .35)); el = keys(hour, [(0, 13), (.16, 24), (.3, 22), (.45, 30), (.66, 20), (.9, 6), (1, 2)]); az = keys(hour, [(0, 58), (.3, 22), (.45, -20), (.66, -34), (1, -62)])
     sun.rotation_euler = (R(90 - el), 0, R(az)); sun.data.energy = keys(hour, [(0, 5.2), (.3, 6.5), (.5, 6), (.75, 4.6), (.92, .4), (1, .05)]); sun.data.color = mix(mix((1, .62, .32), (1, .93, .82), day), (1, .45, .2), dusk)
