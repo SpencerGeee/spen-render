@@ -1,0 +1,2 @@
+hen-hi.glb: from "Hen" by Thunk3D-Nancy (sketchfab.com/3d-models/a8abd4ab2a6943bfa4ac1e01caa109ef), CC BY 4.0. Stand removed, thinned, recoloured.
+attendant, keeper, buyer: Microsoft Rocketbox avatars and clips, MIT licence.
