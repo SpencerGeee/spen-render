@@ -37,9 +37,12 @@ def van(plate="GT 4821-20", words="Nyame Adom"):
     a, b = [bm.verts.new((x, -1, z)) for x, z in P], [bm.verts.new((x, 1, z)) for x, z in P]; bm.faces.new(a); bm.faces.new(b[::-1])
     for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], b[i], b[j], a[j]))
     for z in (BELT,): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
-    for x in AX:  # simple faces around each arch, so the flank is filled cleanly
-        for q in (-1, 1): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x + q * (WR + .12), 0, 0), plane_no=(1, 0, 0))
-    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, WR * 2 + .16), plane_no=(0, 0, 1)); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    # Simple faces around each arch, so the flank is filled cleanly. Only below the band: higher up the cuts would reach the rounded bonnet.
+    top = WR * 2 + .16; bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, top), plane_no=(0, 0, 1))
+    low = lambda: [g for g in bm.verts if g.co.z < top + 1e-4] + [g for k in (bm.edges, bm.faces) for g in k if all(v.co.z < top + 1e-4 for v in g.verts)]
+    for x in AX:
+        for q in (-1, 1): bmesh.ops.bisect_plane(bm, geom=low(), plane_co=(x + q * (WR + .12), 0, 0), plane_no=(1, 0, 0))
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4 and all(v.co.z < top + 1e-4 for v in f.verts)])
     for v in bm.verts: v.co.y *= half(v.co.z)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9 and abs(e.verts[0].co.y - e.verts[1].co.y) < .3 and not any(math.hypot(v.co.x - x, v.co.z - WR - .02) < WR + .1 for v in e.verts for x in AX)]
     bmesh.ops.bevel(bm, geom=rim, offset=.075, segments=5, profile=.6, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(white); me.materials.append(dust)
