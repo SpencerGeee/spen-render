@@ -162,7 +162,7 @@ CLEAR += [(PLACE["estate"][0].x + x, PLACE["estate"][0].y + y, 34) for x in (-42
 for q in STOPS[1:-1]:
     if q["at"].z < 10: CLEAR += [(*q["at"].lerp(q["aim"], k)[:2], 3 + 2.5 * k) for k in (0, .25, .5, .75)]; CLEAR.append((*q["at"][:2], 5))
 CLEAR += [(p.x, p.y, 5) for p in PATH if p.z < 15]
-def over(x, y, rad, top): return any((p.x - x) ** 2 + (p.y - y) ** 2 < (rad + 5) ** 2 and p.z < top + 4 for p in PATH)
+def inway(x, y, rad, top): return any((p.x - x) ** 2 + (p.y - y) ** 2 < (rad + 5) ** 2 and p.z < top + 4 for p in PATH)
 # Roads stop where a business stands.
 def outside(P): return [bool(all((p[0] - x) ** 2 + (p[1] - y) ** 2 > (r_ - 3) ** 2 for x, y, r_ in CLEAR[:12])) for p in P]
 cut = []
@@ -188,8 +188,8 @@ for x, y, w, d, t in D["b"]:
     elif area < 170: kind, fl = ("tiled", 1 + (p > .3)) if p < .52 else ("block", rnd.choice([1, 2, 2, 3]))
     else: kind, fl = ("tiled", 2) if p < .22 else ("block", rnd.choice([2, 2, 3, 3, 4]))
     if area > 330 and (main or p > .93) and rnd.random() < .33: kind, fl = "tower", rnd.randint(7, 13)
-    if over(x, y, max(w, d) / 2, fl * 3.3 + 3):
-        if over(x, y, max(w, d) / 2, 6): continue
+    if inway(x, y, max(w, d) / 2, fl * 3.3 + 3):
+        if inway(x, y, max(w, d) / 2, 6): continue
         kind, fl = "tiled", 1
     W_ = min(SIZES, key=lambda v: abs(math.log(v / w))); R_ = min((.5, .68, .9), key=lambda v: abs(math.log(v * W_ / d))); D_ = max(3.6, round(W_ * R_, 1)); v = rnd.randrange(3)
     m, li = house(kind, W_, D_, fl, v); turns = [t, t + math.pi]; face = min(turns, key=lambda u: math.cos(u - math.pi / 2 - toward) * -1)  # its front looks at the street
@@ -314,23 +314,30 @@ def lampmap():
         splat(x, y, 22, beam, (1, .88, .68)); splat(x, y, 9, tail, (1, .05, .03))
     GLOWMAP.pixels.foreach_set(np.dstack([M, np.ones((GLOWN, GLOWN), "f")]).ravel()); GLOWMAP.update(); GLOWMAP.pack()
 lampmap()
-far = mesh("far", [(-9000, -9000, -.4), (9000, -9000, -.4), (9000, 9000, -.4), (-9000, 9000, -.4)], [(0, 1, 2, 3)], mat("far", (.03, .035, .03), .9), 0); say("lights", len(LIGHTS))
+far = mesh("far", [(-15000, -15000, -.4), (15000, -15000, -.4), (15000, 15000, -.4), (-15000, 15000, -.4)], [(0, 1, 2, 3)], mat("far", (.03, .035, .03), .9), 0); say("lights", len(LIGHTS))
 
 # ---------- The seven businesses.
 import metro_sites
 if a.shot != "look": LIVE = metro_sites.build(globals(), PLACE)
 # ---------- Sky and air.
 SKY = os.environ.get("SKYNAME", "qwantani_dusk_2_puresky"); bg = sky(SKY, "4k", .27, 200, (.74, .9, 1.22))
-HAZE, THICK, DEEP = (.125, .12, .165), .00042, 9000.
-vl = s.view_layers[0]; vl.use_pass_mist = True; s.world.mist_settings.start = 0; s.world.mist_settings.depth = DEEP; s.world.mist_settings.falloff = "LINEAR"; ct = bpy.data.node_groups.new("air", "CompositorNodeTree"); s.compositing_node_group = ct; ct.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+HAZE, THICK = (.062, .06, .092), .00034
+AIR = bpy.data.node_groups.new("air", "ShaderNodeTree"); AIR.interface.new_socket("Through", in_out="INPUT", socket_type="NodeSocketFloat"); AIR.interface.new_socket("Amount", in_out="OUTPUT", socket_type="NodeSocketFloat"); AIR.interface.new_socket("Glow", in_out="OUTPUT", socket_type="NodeSocketShader")
 def air():
-    """Haze by distance. The bare sky is left as it is: its own horizon is already hazy."""
-    N, L = ct.nodes, ct.links; rl, out = N.new("CompositorNodeRLayers"), N.new("NodeGroupOutput")
-    def f(op, x, y=0.):
-        q = N.new("ShaderNodeMath"); q.operation = op
-        for v, k in ((x, 0), (y, 1)): L.new(v, q.inputs[k]) if isinstance(v, bpy.types.NodeSocket) else setattr(q.inputs[k], "default_value", v)
-        return q.outputs[0]
-    m = rl.outputs["Mist"]; k = f("MULTIPLY", f("SUBTRACT", 1., f("EXPONENT", f("MULTIPLY", m, -THICK * DEEP))), f("LESS_THAN", m, .9995)); x = N.new("ShaderNodeMix"); x.name = "haze"; x.data_type = "RGBA"; L.new(k, x.inputs[0]); L.new(rl.outputs["Image"], x.inputs[6]); x.inputs[7].default_value = (*HAZE, 1); L.new(x.outputs[2], out.inputs[0])
+    """Haze by distance, part of every surface as the camera sees it, so edges against the sky stay clean and it costs next to nothing."""
+    g = G.__new__(G); g.t = AIR; i_, o_ = AIR.nodes.new("NodeGroupInput"), AIR.nodes.new("NodeGroupOutput"); far_ = g.n("CameraData").outputs["View Distance"]; k = g.f("SUBTRACT", 1, g.f("EXPONENT", g.f("MULTIPLY", far_, -THICK))); k = g.f("MULTIPLY", g.f("MULTIPLY", k, g.n("LightPath").outputs["Is Camera Ray"]), i_.outputs[0]); e = g.n("Emission"); e.name = "glow"; e.inputs[0].default_value = (*HAZE, 1); AIR.links.new(k, o_.inputs[0]); AIR.links.new(e.outputs[0], o_.inputs[1])
+    for m in bpy.data.materials:
+        if not m.node_tree: continue
+        nt_ = m.node_tree; out = next((n for n in nt_.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
+        if not out or not out.inputs["Surface"].links: continue
+        b = next((n for n in nt_.nodes if n.type == "BSDF_PRINCIPLED"), None); lamp_ = b and not b.inputs["Emission Strength"].links and b.inputs["Emission Strength"].default_value > .5 and max(b.inputs["Emission Color"].default_value[:3]) > 0
+        if not lamp_: m.cycles.emission_sampling = "NONE"
+        q = nt_.nodes.new("ShaderNodeGroup"); q.node_tree = AIR; q.inputs[0].default_value = 1; x = nt_.nodes.new("ShaderNodeMixShader")
+        if b:
+            al = b.inputs["Alpha"]
+            if al.links: nt_.links.new(al.links[0].from_socket, q.inputs[0])
+            else: q.inputs[0].default_value = al.default_value
+        nt_.links.new(q.outputs[0], x.inputs[0]); nt_.links.new(out.inputs["Surface"].links[0].from_socket, x.inputs[1]); nt_.links.new(q.outputs[1], x.inputs[2]); nt_.links.new(x.outputs[0], out.inputs["Surface"])
 air()
 c = s.cycles; c.max_bounces = 4; c.diffuse_bounces = 1; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 16; c.use_light_tree = True; c.adaptive_threshold = .03; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; s.render.use_persistent_data = True; s.view_settings.look = "AgX - Medium High Contrast"
 cam = camera(35, 5.6); cam.data.dof.use_dof = False; cam.data.clip_end = 20000; cam.data.sensor_fit = "HORIZONTAL"
@@ -352,7 +359,7 @@ def set_frame(f):
             p = shot(max(0, min(TOTAL - 1, g))); look(cam, p[0], p[1]); e = cam.rotation_euler.copy()
             if last: e.make_compatible(last); cam.rotation_euler = e
             last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
-    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.27, .1, ease(hour)); ct.nodes["haze"].inputs[7].default_value = (*(v * mix(1, .45, ease(hour)) for v in HAZE), 1)
+    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.27, .1, ease(hour)); AIR.nodes["glow"].inputs[0].default_value = (*(v * mix(1, .45, ease(hour)) for v in HAZE), 1)
     if a.shot != "look":
         sway = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * 22 if not u else 0
         for x, start, speed in LIVE["people"]: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + sway)
