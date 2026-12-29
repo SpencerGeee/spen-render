@@ -46,7 +46,7 @@ def ramp(g, v, colors):
     x = g.n("ValToRGB"); e = x.color_ramp; e.interpolation = "CONSTANT"
     for i, c in enumerate(colors): q = e.elements[i] if i < 2 else e.elements.new(i / len(colors)); q.position = i / len(colors); q.color = (*hexa(c), 1)
     g.to(v, x.inputs[0]); return x.outputs[0]
-def surface(name, id, metres, rough=1., metal=0., paint=None, grime=0., wet=0., own=True, res="1k", bump=.8, tone=1.):
+def surface(name, id, metres, rough=1., metal=0., paint=None, grime=0., wet=0., own=True, res="1k", bump=.8, tone=1., pools=(.47, .57), grow=0.):
     g = G(name); f = files(id); c = g.n("TexCoord").outputs["Object"]; at = g.scaled(c, 1 / metres); P = lambda k: grab(f[k][res]["jpg"]["url"], f"tex/{id}_{k}_{res}.jpg"); d = P("Diffuse"); m = mean(d)
     col = g.mix(1, g.img(d, at), tuple(tone / max(.02, v) for v in m), "MULTIPLY"); info = g.n("ObjectInfo").outputs["Random"]
     # The mix node may clamp at one, so the scan is evened out first and coloured after.
@@ -56,9 +56,10 @@ def surface(name, id, metres, rough=1., metal=0., paint=None, grime=0., wet=0., 
     if grime:
         run = g.step(g.noise(g.scaled(c, (1.3, 1.3, .11)), 1.6, 5), .45, .72); foot = g.step(xyz.outputs[2], 0, 1.3, 1, 0); big = g.step(g.noise(c, .35, 4), .4, .7)
         col = g.mix(g.f("MULTIPLY", run, grime), col, g.mix(1, col, (.34, .30, .25), "MULTIPLY")); col = g.mix(g.f("MULTIPLY", foot, grime * .8), col, g.mix(1, col, (.45, .30, .2), "MULTIPLY")); col = g.mix(g.f("MULTIPLY", big, grime * .5), col, g.mix(1, col, (.6, .57, .5), "MULTIPLY"))
+    if grow: col = g.mix(g.f("MULTIPLY", g.step(g.noise(geo.outputs["Position"], .09, 6), .46, .56), grow), col, g.mix(g.noise(geo.outputs["Position"], 3.1, 4), (.018, .03, .008), (.07, .085, .022)))
     nm = g.n("NormalMap"); g.to(g.img(P("nor_gl"), at, True), nm.inputs[1]); nm.inputs[0].default_value = bump
     if wet:
-        flat = g.step(up.outputs[2], .55, .95); pool = g.f("MULTIPLY", g.step(g.noise(geo.outputs["Position"], .23, 5), .47, .57), flat); damp = g.f("MULTIPLY", flat, wet); k = g.f("MULTIPLY", pool, wet)
+        flat = g.step(up.outputs[2], .55, .95); pool = g.f("MULTIPLY", g.step(g.noise(geo.outputs["Position"], .23, 5), *pools), flat); damp = g.f("MULTIPLY", flat, wet); k = g.f("MULTIPLY", pool, wet)
         col = g.mix(damp, col, g.mix(1, col, (.42, .42, .44), "MULTIPLY")); r = g.f("MULTIPLY", r, g.f("SUBTRACT", 1, g.f("MULTIPLY", damp, .55))); r = g.f("ADD", g.f("MULTIPLY", r, g.f("SUBTRACT", 1, k)), g.f("MULTIPLY", k, .035)); g.to(g.f("MULTIPLY", g.f("SUBTRACT", 1, k), bump), nm.inputs[0])
     g.to(col, g.b.inputs["Base Color"]); g.to(r, g.b.inputs["Roughness"]); g.to(nm.outputs[0], g.b.inputs["Normal"]); g.b.inputs["Metallic"].default_value = metal; return g.m
 def plain(name, rough, metal=0., coat=0.): g = G(name); g.to(g.attr("Col").outputs["Color"], g.b.inputs["Base Color"]); g.b.inputs["Roughness"].default_value = rough; g.b.inputs["Metallic"].default_value = metal; g.b.inputs["Coat Weight"].default_value = coat; return g.m
@@ -113,7 +114,9 @@ def walk(P, gap, start=0.):
     seg = np.hypot(*np.diff(P, axis=0).T); run = np.r_[0, np.cumsum(seg)]; out = []
     for t in np.arange(start, run[-1], gap): j = min(len(seg) - 1, int(np.searchsorted(run, t, "right")) - 1); d_ = (P[j + 1] - P[j]) / max(seg[j], 1e-6); out.append((*(P[j] + d_ * (t - run[j])), *d_))
     return out
-PTS = np.array([(x, y, dx, dy, w / 2, h in MAIN) for h, w, P, _ in ROADS for x, y, dx, dy in walk(P, 3)]); say("road points", len(PTS))
+PTS = np.array([(x, y, dx, dy, w / 2, h in MAIN) for h, w, P, _ in ROADS for x, y, dx, dy in walk(P, 3)]); PID = np.array([i for i, (h, w, P, _) in enumerate(ROADS) for _ in walk(P, 3)])
+def crossing(x, y, i): q = np.hypot(PTS[:, 0] - x, PTS[:, 1] - y) < PTS[:, 4] + 2.4; return bool((q & (PID != i)).any())
+say("road points", len(PTS))
 def near(x, y): q = (PTS[:, 0] - x) ** 2 + (PTS[:, 1] - y) ** 2; i = int(q.argmin()); return math.sqrt(q[i]), PTS[i]
 CLEAR = []  # (x, y, radius) kept free for the seven businesses
 free = lambda x, y, r=0: all((x - p) ** 2 + (y - q) ** 2 > (c + r) ** 2 for p, q, c in CLEAR)
@@ -136,7 +139,7 @@ for x, y, w, d, t in D["b"]:
     built.append((m, x, y, .12, face, w / W_, d / D_, rnd.uniform(.94, 1.06))); RECT.append((x, y, w, d, t))
     if kind == "shop":
         c_, s_ = math.cos(face), math.sin(face)
-        for l in li: px, py = l[0] * w / W_, -l[2] * d / D_; LIGHTS.append((x + px * c_ - py * s_, y + px * s_ + py * c_, l[1], 60, rnd.choice([(1, .72, .42), (1, .86, .66), (.82, .9, 1)]), 150, .35))
+        for l in li: px, py = l[0] * w / W_, -l[2] * d / D_; LIGHTS.append((x + px * c_ - py * s_, y + px * s_ + py * c_, l[1], 170, rnd.choice([(1, .72, .42), (1, .86, .66), (.82, .9, 1)]), 150, .35))
 say("houses", len(built), "of", len(LIB), "kinds,", sum(len(m.polygons) for m, _ in LIB.values()) // 1000, "k faces")
 RA = np.array(RECT)
 def inside(x, y, pad=.6):
@@ -149,7 +152,7 @@ def ribbon(lines, z):
         for p, n_ in zip(P, nrm): V += [(*(p + n_ * l), z), (*(p + n_ * r), z)]
         F += [(b + 2 * i, b + 2 * i + 1, b + 2 * i + 3, b + 2 * i + 2) for i in range(len(P) - 1)]
     return V, F
-asph = surface("asphalt", "clean_asphalt", 4.2, .9, wet=1., own=False, res="2k", tone=.075); pave = surface("pave", "concrete_pavers_02", 2.6, 1, wet=.7, own=False, res="2k", tone=.22); soil = surface("soil", "red_laterite_soil_stones", 5, 1, wet=.85, own=False, res="2k", tone=.13); paint = mat("paint", (.62, .61, .56), .45); kerb = mat("kerb", (.36, .35, .33), .7)
+asph = surface("asphalt", "clean_asphalt", 4.2, .9, wet=1., own=False, res="2k", tone=.075); pave = surface("pave", "concrete_pavers_02", 2.6, 1, wet=.7, own=False, res="2k", tone=.22); soil = surface("soil", "red_laterite_soil_stones", 5, 1, wet=.5, own=False, res="2k", tone=.12, pools=(.6, .67), grow=.85); paint = mat("paint", (.62, .61, .56), .45); kerb = mat("kerb", (.36, .35, .33), .7)
 GROUND = bpy.data.collections.new("ground")
 def lay(name, V, F, m): o = mesh(name, V, F, m, 0); [c.objects.unlink(o) for c in list(o.users_collection)]; GROUND.objects.link(o); return o
 smooth_ = lambda P: np.array([p[:2] for p in walk(P, 5)] + [P[-1]]) if len(P) > 1 else P
@@ -168,7 +171,7 @@ for h, w, P, _ in ROADS:
     for i, (x, y, dx, dy) in enumerate(walk(P, 27 if led else 34, 9)):
         sg = 1 if i % 2 or not led else -1; px, py = x - dy * off * sg, y + dx * off * sg
         if inside(px, py, .1) or not free(px, py): continue
-        lamps.append((post, px, py, .03, math.atan2(dx * -sg, dy * sg) if True else 0, 1, 1, 1)); LIGHTS.append((px + dy * 1.75 * sg, py - dx * 1.75 * sg, 7.95, 330 if led else 190, (1, .8, .56) if led else (1, .56, .24), 150, .16))
+        lamps.append((post, px, py, .03, math.atan2(dx * -sg, dy * sg) if True else 0, 1, 1, 1)); LIGHTS.append((px + dy * 1.75 * sg, py - dx * 1.75 * sg, 7.95, 950 if led else 520, (1, .8, .56) if led else (1, .56, .24), 150, .16))
     if h in ("residential", "unclassified"):
         last = None
         for x, y, dx, dy in walk(P, 36, 3):
@@ -195,19 +198,22 @@ def plant(col, x, y, z, k, into):
     o = bpy.data.objects.new(col.name, None); o.instance_type = "COLLECTION"; o.instance_collection = col; o.location = (x, y, z); o.rotation_euler = (0, 0, rnd.uniform(0, 6.3)); o.scale = (k, k, k * rnd.uniform(.9, 1.15)); into.objects.link(o)
 def tall_of(col): return max((o.matrix_world @ Vector(c)).z for o in col.all_objects if o.type == "MESH" for c in o.bound_box)
 bpy.context.view_layer.update(); HT = [max(1, tall_of(c)) for c in TREES]; say("tree heights", [round(v, 1) for v in HT]); count = 0
-for _ in range(5200):
+for _ in range(11000):
     x, y = rnd.uniform(-825, 825), rnd.uniform(-825, 825)
     if inside(x, y, 1.6) or near(x, y)[0] < near(x, y)[1][4] + 1.5 or not free(x, y, 3): continue
     i = rnd.choices((0, 1, 2), (5, 3, 3))[0]; plant(TREES[i], x, y, 0, rnd.uniform(6, 13) / HT[i], greens); count += 1
     if rnd.random() < .5: plant(rnd.choice(BUSH), x + rnd.uniform(-3, 3), y + rnd.uniform(-3, 3), 0, rnd.uniform(1, 2.2), greens)
 say("trees", count)
 i0 = (ROOT / "town.py").read_text(encoding="utf8"); i0 = i0[i0.index("def model("):]; exec(i0[:i0.index("\nCARS = ")])
+CARPAINT = [0xd8dadc, 0xb9bcc0, 0x26282b, 0x14161a, 0x7b8086, 0x5c1518, 0x1c2f4d, 0x3f4a42, 0xc9c3b4, 0xe4e6e8]
 white_, red_ = shine("headlight", (1, .9, .74), 90), shine("taillight", (1, .03, .015), 22)
 def car(path, length, beams):
     e = model(path, (0, 0, 0), 0, length); c = bpy.data.collections.new("car"); bpy.context.view_layer.update(); half = max((o.matrix_world @ Vector(q)).y for o in e.children_recursive if o.type == "MESH" for q in o.bound_box)
     for o in [e, *e.children_recursive]:
         for q in list(o.users_collection): q.objects.unlink(o)
         c.objects.link(o)
+    for m in {q.material for o in e.children_recursive for q in o.material_slots if q.material and q.material.name.split(".")[0] == "paint"}:
+        b = m.node_tree.nodes["Principled BSDF"]; g = G.__new__(G); g.t = m.node_tree; g.to(ramp(g, g.n("ObjectInfo").outputs["Random"], CARPAINT), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .28; b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = .04
     for sx, m, z in ((1, white_, .68), (-1, red_, .86)):
         for sy in (-1, 1):
             o = box(-.03, -.13, -.05, .03, .13, .05, m); [q.objects.unlink(o) for q in list(o.users_collection)]; c.objects.link(o); o.location = (sx * (length / 2 - .1), sy * half * .72, z)
@@ -215,14 +221,14 @@ def car(path, length, beams):
     return c
 CAR = [car("estate_assets/sedan/sedan.glb", 4.6, True), car("estate_assets/taxi/taxi.glb", 4.4, True)]; traffic = bpy.data.collections.new("traffic"); count = 0
 def drive(x, y, t, which=None): o = bpy.data.objects.new("car", None); o.instance_type = "COLLECTION"; o.instance_collection = which or rnd.choice(CAR); o.location = (x, y, .08); o.rotation_euler = (0, 0, t); traffic.objects.link(o)
-for h, w, P, n_ in ROADS:
+for i_, (h, w, P, n_) in enumerate(ROADS):
     for sg in (1, -1):
         Q = P if sg > 0 else P[::-1]; t = rnd.uniform(2, 9); lane = min(w / 4, 2.9)
         for x, y, dx, dy in walk(Q, 1.):
             t -= 1
             if t > 0: continue
             t = rnd.choice([6.2, 6.8, 7.5, 9, 14, 26]) if h in MAIN else rnd.uniform(35, 160)
-            if free(x, y, 2): drive(x + dy * lane, y - dx * lane, math.atan2(dy, dx) + rnd.uniform(-.02, .02)); count += 1
+            if free(x, y, 2) and not crossing(x, y, i_): drive(x + dy * lane, y - dx * lane, math.atan2(dy, dx) + rnd.uniform(-.02, .02)); count += 1
 say("cars", count)
 
 # ---------- One town, then the same town again to the horizon.
@@ -232,14 +238,15 @@ for i in (-1, 0, 1):
     for j in (-1, 0, 1):
         if i or j:
             for c in (HOUSES, LAMPS, GROUND, greens): o = bpy.data.objects.new("again", None); o.instance_type = "COLLECTION"; o.instance_collection = c; o.location = (i * 1655, j * 1655, 0); C0.objects.link(o)
+GLOW = bpy.data.collections.new("glow"); C0.children.link(GLOW)
 for x, y, z, p, c, spread, size in LIGHTS:
-    key = (p, c); l = bpy.data.lights.get(str(key)) or bpy.data.lights.new(str(key), "SPOT"); l.energy = p; l.color = c; l.spot_size = R(spread); l.spot_blend = .9; l.shadow_soft_size = size; o = bpy.data.objects.new("lamp", l); o.location = (x, y, z); C0.objects.link(o)
+    key = (p, c); l = bpy.data.lights.get(str(key)) or bpy.data.lights.new(str(key), "SPOT"); l.energy = p; l.color = c; l.spot_size = R(spread); l.spot_blend = .9; l.shadow_soft_size = size; o = bpy.data.objects.new("lamp", l); o.location = (x, y, z); GLOW.objects.link(o)
 far = mesh("far", [(-9000, -9000, -.4), (9000, -9000, -.4), (9000, 9000, -.4), (-9000, 9000, -.4)], [(0, 1, 2, 3)], mat("far", (.03, .035, .03), .9), 0); say("lights", len(LIGHTS))
 
 # ---------- Sky and air.
-SKY = os.environ.get("SKYNAME", "qwantani_dusk_2_puresky"); bg = sky(SKY, "4k", .55, 200, (.86, .93, 1.08))
-hz = bpy.data.materials.new("haze"); hz.use_nodes = True; nt = hz.node_tree; nt.nodes.clear(); o_, ab, em, ad = (nt.nodes.new("ShaderNode" + k) for k in ("OutputMaterial", "VolumeAbsorption", "Emission", "AddShader")); ab.inputs["Color"].default_value = (0, 0, 0, 1); ab.inputs["Density"].default_value = .00062; em.inputs["Color"].default_value = (.115, .125, .165, 1); em.inputs["Strength"].default_value = .00062
-nt.links.new(ab.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], o_.inputs["Volume"]); air = box(-3000, -3000, -1, 3000, 3000, 210, hz)
+SKY = os.environ.get("SKYNAME", "qwantani_dusk_2_puresky"); bg = sky(SKY, "4k", .27, 200, (.74, .9, 1.22))
+hz = bpy.data.materials.new("haze"); hz.use_nodes = True; nt = hz.node_tree; nt.nodes.clear(); o_, ab, em, ad = (nt.nodes.new("ShaderNode" + k) for k in ("OutputMaterial", "VolumeAbsorption", "Emission", "AddShader")); ab.inputs["Color"].default_value = (0, 0, 0, 1); ab.inputs["Density"].default_value = .00042; em.inputs["Color"].default_value = (.066, .062, .082, 1); em.inputs["Strength"].default_value = .00042
+nt.links.new(ab.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], o_.inputs["Volume"]); air = box(-3000, -3000, -1, 3000, 3000, 90, hz)
 c = s.cycles; c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 3; c.transparent_max_bounces = 40; c.use_light_tree = True; c.adaptive_threshold = .03; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; s.render.use_persistent_data = True; s.view_settings.look = "AgX - Medium High Contrast"
 cam = camera(35, 5.6); cam.data.dof.use_dof = False; cam.data.clip_end = 20000; cam.data.sensor_fit = "HORIZONTAL"
 # at, aim, lens, exposure
@@ -252,4 +259,6 @@ def bloom(path):
     Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype("uint8")).save(path)
 s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.cycles.samples = a.spp; s.render.image_settings.file_format = "PNG"; Path(a.out).mkdir(parents=True, exist_ok=True)
 for f in map(int, a.frames.split(",")):
-    at, aim, lens, ev = LOOKS[f]; look(cam, Vector(at), Vector(aim)); cam.data.lens = lens; s.view_settings.exposure = ev; p = str(Path(a.out).resolve() / f"look-{f:03d}.png"); s.render.filepath = p; bpy.ops.render.render(write_still=True); bloom(p); say("done", f)
+    # Tens pick a trial: 1 no haze, 2 no lamps, 3 few layers of leaves, 4 no trees.
+    v = f // 10; air.hide_render = v == 1; GLOW.hide_render = v == 2; c.transparent_max_bounces = 8 if v == 3 else 40; greens.hide_render = v == 4
+    at, aim, lens, ev = LOOKS[f % 10]; look(cam, Vector(at), Vector(aim)); cam.data.lens = lens; s.view_settings.exposure = ev + .35; p = str(Path(a.out).resolve() / f"look-{f:03d}.png"); s.render.filepath = p; bpy.ops.render.render(write_still=True); bloom(p); say("done", f)
