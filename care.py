@@ -197,6 +197,17 @@ for x in (-1.6, 0, 1.6):
 put(asset("potted_plant_01"), (-3.75, -1.2, 0), 30, 1.0); put(asset("potted_plant_02"), (-3.95, .1, WZ0), 10, .8); put(asset("potted_plant_04"), (3.55, 2.0, 0), 0, 1.0); put(asset("wooden_stool_01"), (-.3, -1.35, 0), 25)
 FAN = put(asset("ceiling_fan"), (0, -1.9, H), 0); FILL = lamp((1.5, -5.1, 1.8), (1.5, 1, 1.1), 9, 60, (1, .97, .93), 3)
 
+# ---------- Across the street: painted shopfronts and a garden wall, so the openings look onto a town and not a bare horizon
+paint = [mat(f"paint{i}", c, .8) for i, c in enumerate([(.72, .62, .42), (.09, .2, .5), (.78, .76, .7), (.6, .27, .08), (.2, .4, .34)])]; tar, dark = mat("tar", (.1, .095, .09), .9), mat("dark", (.02, .025, .03), .35)
+box(-60, -12.5, -.099, 70, -7.5, -.09, tar)
+for i in range(13):
+    x0 = -32 + i * 5.2; h = 3.3 + .5 * ((i * 7) % 3); m = paint[i % 5]; box(x0, -20, -.1, x0 + 5.1, -15, h, m); box(x0 - .05, -15.05, h - .02, x0 + 5.15, -14.7, h + .14, paint[2]); box(x0, -15.02, -.1, x0 + 5.1, -14.98, .55, paint[(i + 2) % 5])
+    box(x0 + .5, -15.03, 0, x0 + 1.5, -14.96, 2.15, dark); box(x0 + 2.0, -15.03, .95, x0 + 4.6, -14.96, 2.15, dark); mesh("awning", [(x0 + .3, -15, 2.75), (x0 + 4.8, -15, 2.75), (x0 + 4.8, -13.7, 2.3), (x0 + .3, -13.7, 2.3)], [(0, 1, 2, 3)], paint[(i + 3) % 5])
+    for k in range(4): box(x0 + 2.0 + .65 * k, -14.97, .95, x0 + 2.04 + .65 * k, -14.94, 2.15, paint[2])
+box(-15.2, -14, -.1, -15, 14, 1.9, paint[2]); box(-15.25, -14, 1.9, -14.95, 14, 2.0, paint[3])
+for i in range(9): put(asset("potted_plant_01"), (-13.6 + rnd.uniform(-.4, .4), -11 + i * 2.6, -.1), 40 * i, 2.6 + .5 * (i % 3))
+for i in range(6): put(asset("potted_plant_01"), (-14 + i * 6.1, -13.9, -.1), 70 * i, 1.9)
+
 # ---------- Camera: at, aim, lens, f-stop, hour. One line through the shop.
 STOPS = [
     dict(at=(-2.75, -3.1, 1.6), aim=(-.35, .9, 1.32), lens=27, stop=5.6, hour=0.0, tall=((-2.7, -2.75, 1.55), (-1.3, .8, 1.62), 24)),
