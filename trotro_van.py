@@ -37,6 +37,9 @@ def van(plate="GT 4821-20", words="Nyame Adom"):
     a, b = [bm.verts.new((x, -1, z)) for x, z in P], [bm.verts.new((x, 1, z)) for x, z in P]; bm.faces.new(a); bm.faces.new(b[::-1])
     for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], b[i], b[j], a[j]))
     for z in (BELT,): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
+    for x in AX:  # simple faces around each arch, so the flank is filled cleanly
+        for q in (-1, 1): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x + q * (WR + .12), 0, 0), plane_no=(1, 0, 0))
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, WR * 2 + .16), plane_no=(0, 0, 1)); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     for v in bm.verts: v.co.y *= half(v.co.z)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9 and abs(e.verts[0].co.y - e.verts[1].co.y) < .3 and not any(math.hypot(v.co.x - x, v.co.z - WR - .02) < WR + .1 for v in e.verts for x in AX)]
     bmesh.ops.bevel(bm, geom=rim, offset=.075, segments=5, profile=.6, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(white); me.materials.append(dust)
@@ -111,5 +114,5 @@ def glow(lights, k):
 if __name__ == "__main__":
     a = args(); s = reset(); sky("qwantani_morning_puresky", "2k", .55, 40); plane(200, pbr("aerial_asphalt_01", .25)); h, _, lt = van(); glow(lt, .04); cam = camera(48, 8); cam.data.dof.use_dof = False; s.view_settings.exposure = .1
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.energy = 2.4; sun.data.angle = R(2); sun.rotation_euler = (R(48), 0, R(-40))
-    V = {0: ((7.2, -5.4, 1.7), (0, 0, 1.1)), 1: ((-7.4, -4.6, 2.2), (0, 0, 1.15)), 2: ((1.2, -9.2, 1.5), (0, 0, 1.15)), 3: ((8.4, 1.2, 1.2), (0, 0, 1.15))}
+    V = {0: ((5.2, -3.4, 1.1), (.8, 0, .8)), 1: ((-7.4, -4.6, 2.2), (0, 0, 1.15)), 2: ((1.2, -9.2, 1.5), (0, 0, 1.15)), 3: ((8.4, 1.2, 1.2), (0, 0, 1.15))}
     a.shot = "van"; tot = 4; render(a, lambda t: look(cam, *V[round(t * 3)]), tot)

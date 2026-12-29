@@ -17,9 +17,10 @@ def floor(x, y):
     hit, at, *_ = s.ray_cast(DG, Vector((x, y, 4)), Vector((0, 0, -1))); return at.z if hit and at.z < .9 else .03
 DG = bpy.context.evaluated_depsgraph_get()
 V = lambda x, dy: Vector((x, road(x) + dy, 0))
-WAY = [[V(-54, -2.7), V(-54, -2.7)], [V(-54, -2.7), V(-30, -2.7), V(-6, -2.7), V(14, -2.9)], [V(14, -2.9), V(46, -2.7), V(80, -2.6), Vector((STN.x - 11.5, STN.y - 1.5, 0)), Vector((STN.x - 7, STN.y + 6.4, 0)), Vector((STN.x + 2.9, STN.y + 7.6, 0))],
-       [Vector((STN.x + 2.9, STN.y + 7.6, 0)), Vector((STN.x + 8.4, STN.y + 7.2, 0)), Vector((STN.x + 11.2, STN.y + 3.4, 0)), Vector((STN.x + 10.6, STN.y - 1.2, 0)), Vector((STN.x + 6, STN.y - 4.2, 0)), V(86, 2.7), V(74, 3.2), Vector((GATE.x - 8.6, GATE.y - 2.3, 0))], [Vector((GATE.x - 8.6, GATE.y - 2.3, 0))] * 2]
-HEAD = [5.7, 5.7, 5.7, 0, 184, 184]
+# The tarmac runs from .35 to 5.95 north of road(x): 1.7 is the middle of the lane going east, 4.55 the one coming back.
+WAY = [[V(-54, 1.55), V(-54, 1.55)], [V(-54, 1.55), V(-30, 1.75), V(-6, 1.75), V(14, 1.55)], [V(14, 1.55), V(46, 1.75), V(78, 1.75), Vector((STN.x - 12.5, STN.y - 2.6, 0)), Vector((STN.x - 7, STN.y + 5.8, 0)), Vector((STN.x + 2.9, STN.y + 7.6, 0))],
+       [Vector((STN.x + 2.9, STN.y + 7.6, 0)), Vector((STN.x + 8.4, STN.y + 7.2, 0)), Vector((STN.x + 11.2, STN.y + 3.4, 0)), Vector((STN.x + 9.8, STN.y - 1.0, 0)), V(STN.x + 4.6, 4.5), V(88, 4.6), V(74, 4.6), Vector((GATE.x - 8.6, GATE.y - 3.25, 0))], [Vector((GATE.x - 8.6, GATE.y - 3.25, 0))] * 2]
+HEAD = [5.7, 5.7, 5.7, 0, 185.7, 185.7]
 def line(P):
     P = [Vector(p) for p in P]; ext = [P[0] * 2 - P[1], *P, P[-1] * 2 - P[-2]]; out = []
     for j in range(len(P) - 1):
@@ -35,10 +36,10 @@ HIGH = []
 for P in WAY:
     z = []
     for k in range(121):
-        p, L_ = along(P, k / 120); q = along(P, min(1, k / 120 + .01))[0] - along(P, max(0, k / 120 - .01))[0]; h = math.atan2(q.y, q.x) if q.length > 1e-4 else R(5.7) if P is not WAY[-1] else R(184); c, d = math.cos(h), math.sin(h); z.append(sum(floor(p.x + x * c - y * d, p.y + x * d + y * c) for x in (-1.72, 1.78) for y in (-.87, .87)) / 4)
+        p, L_ = along(P, k / 120); q = along(P, min(1, k / 120 + .01))[0] - along(P, max(0, k / 120 - .01))[0]; h = math.atan2(q.y, q.x) if q.length > 1e-4 else R(5.7) if P is not WAY[-1] else R(185.7); c, d = math.cos(h), math.sin(h); z.append(sum(floor(p.x + x * c - y * d, p.y + x * d + y * c) for x in (-1.72, 1.78) for y in (-.87, .87)) / 4)
     HIGH.append([sum(z[max(0, k - 3):k + 4]) / len(z[max(0, k - 3):k + 4]) for k in range(121)])
 stood = lambda x, y: Vector((x, y, floor(x, y)))
-FEET = [stood(*q[:2]) for q in (V(-52.9, -5.3), V(12.9, -4.9), V(14.7, -5.3), V(16.7, -4.7), (STN.x + 1.0, STN.y + 5.85))]  # before the van stands in the way
+FEET = [stood(*q[:2]) for q in (V(-53.0, -.95), V(12.9, -.35), V(14.7, -.75), V(16.9, -.25), (STN.x + 1.0, STN.y + 5.85))]  # before the van stands in the way
 BUS, WHEELS, LIGHTS = van()
 def bus(f):
     """Where the van stands, which way it points, and how far its wheels have turned."""
@@ -53,10 +54,11 @@ def bus(f):
 # ---------- People: Kwame with his phone, passengers at the stop, the pump, two at the counting table.
 def phone(o):
     arm = next(q for q in o.children_recursive if q.type == "ARMATURE"); slab = box(-.037, -.004, -.075, .037, .004, .075, T["F"]["slab"].data.materials[0]); scr = box(-.034, -.0052, -.07, .034, -.0045, .07, T["F"]["scr"].data.materials[0]); scr.parent = slab; scr.location = (0, -.0048, .005); HANDS.append((arm, slab))
+T["CARS"][1].location = V(-14, 4.55) + Vector((0, 0, .04))
 HANDS = []; g = Vector((0, 0, G))
 kwame = person("attendant", FEET[0], 158, "phone", 110); phone(kwame)
 wait = [person("buyer", FEET[1], 160, "talk", 10), person("keeper", FEET[2], 215, "idle", 0), person("attendant", FEET[3], 120, "phone", 40)]; phone(wait[2])
-for o in (T["pump"], T["guard"], T["shopper"], T["CARS"][0]): [q.__setattr__("hide_render", True) for q in (o, *o.children_recursive)]
+for o in (T["pump"], T["guard"], T["shopper"], T["CARS"][0], T["CARS"][2]): [q.__setattr__("hide_render", True) for q in (o, *o.children_recursive)]
 fuel = person("attendant", FEET[4], 25, "phone", 110); phone(fuel)
 B = T["B"]; TB = Vector((GATE.x - 2.9, GATE.y - 2.6, G + .05)); plank, dark, white = T["plank"], T["dark"], T["white"]
 B(TB, -.6, -.35, .7, .6, .35, .74, plank)
@@ -101,15 +103,15 @@ s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s
 O = lambda o, x, y, z: Vector((o.x + x, o.y + y, o.z + z))
 U = lambda x, dy, z: Vector((x, road(x) + dy, z))
 STOPS = [
-    dict(at=U(-42.5, -6.4, 1.5), aim=U(-54, -1.6, 1.9), lens=30, ev=.3, hour=.06, tall=(U(-43.5, -6.6, 1.5), U(-54, -2.2, 2.6), 25)),
-    dict(at=U(-46.3, -6.7, 1.62), aim=U(-51.4, -3.2, 1.35), lens=30, ev=.3, hour=.3, tall=(U(-46.4, -7.2, 1.6), U(-51, -3.4, 1.9), 25)),
-    dict(at=U(25.2, -1.2, 1.6), aim=U(14.6, -3.4, 1.4), lens=31, ev=-.15, hour=1.15, tall=(U(25.4, -1.4, 1.6), U(14.6, -3.6, 2.2), 25)),
+    dict(at=U(-42.3, -3.9, 1.5), aim=U(-54, 1.9, 1.9), lens=30, ev=.3, hour=.06, tall=(U(-43.3, -3.8, 1.5), U(-54, 1.6, 2.6), 25)),
+    dict(at=U(-46.2, -2.9, 1.62), aim=U(-51.4, .8, 1.35), lens=30, ev=.3, hour=.3, tall=(U(-45.9, -3.3, 1.6), U(-51.6, .5, 1.9), 25)),
+    dict(at=U(24.8, 3.7, 1.6), aim=U(14.8, .9, 1.4), lens=31, ev=-.15, hour=1.15, tall=(U(25, 3.4, 1.6), U(14.8, .8, 2.2), 25)),
     dict(at=O(STN, -5.2, -1.9, 1.65), aim=O(STN, 1.9, 6, 1.5), lens=30, ev=.35, hour=2, tall=(O(STN, -4.2, -2.9, 1.65), O(STN, 1.7, 6, 2.2), 26)),
     dict(at=O(GATE, 1.6, -8.4, 1.6), aim=O(GATE, -4.3, -2.0, 1.25), lens=32, ev=.75, hour=3.5, tall=(O(GATE, .8, -9.4, 1.6), O(GATE, -4.8, -2.2, 1.9), 24)),
     dict(at=Vector((112, -74, 62)), aim=Vector((26, 12, 0)), lens=30, ev=1.9, hour=4, tall=(Vector((104, -62, 78)), Vector((40, 14, 0)), 24))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
-VIA = [[], [U(-26, -5.2, 2.4), U(6, -3.6, 2.6)], [U(35, .2, 4.0), U(60, 1.4, 4.8), U(80, -.6, 3.8)], [U(84, -2.6, 2.6)], [Vector((78, -8, 14)), Vector((96, -40, 40))]]
+VIA = [[], [U(-28, -.6, 2.3), U(2, 2.6, 2.5)], [U(36, 5.0, 4.0), U(60, 5.7, 4.9), U(82, 3.2, 3.7)], [U(84, -2.6, 2.6)], [Vector((78, -8, 14)), Vector((96, -40, 40))]]
 def shot(f):
     i, u, r = where(f); A = STOPS[i]
     if not u:
