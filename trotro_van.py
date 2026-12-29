@@ -38,7 +38,7 @@ def van(plate="GT 4821-20", words="Nyame Adom"):
     for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], b[i], b[j], a[j]))
     for z in (BELT,): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
     for v in bm.verts: v.co.y *= half(v.co.z)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9 and abs(e.verts[0].co.y - e.verts[1].co.y) < .3]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9 and abs(e.verts[0].co.y - e.verts[1].co.y) < .3 and not any(math.hypot(v.co.x - x, v.co.z - WR - .02) < WR + .1 for v in e.verts for x in AX)]
     bmesh.ops.bevel(bm, geom=rim, offset=.075, segments=5, profile=.6, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(white); me.materials.append(dust)
     for f in me.polygons:
         if abs(f.normal.y) < .5 and f.center.z < .85 and abs(f.center.x) < 2.5: f.material_index = 1

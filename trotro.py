@@ -7,7 +7,7 @@ import random, re
 from trotro_van import van, glow, wire, WR
 LOOP, MOVE, N = 60, 48, 6; TOTAL = N * LOOP + (N - 1) * MOVE
 a = args(); W, H = map(int, a.size.split("x")); TALL = H > W
-src = (ROOT / "town.py").read_text(encoding="utf8"); src = src[:src.index("# ---------- Light: the last of the sun")].replace("clear = [", "clear = [(-52, road(-52) - 9, 13), (48, road(48) - 6, 8), ").replace("mesh(\"hills\"", "HILLS = mesh(\"hills\"")
+src = (ROOT / "town.py").read_text(encoding="utf8"); src = src[:src.index("# ---------- Light: the last of the sun")].replace("clear = [", "clear = [(-52, road(-52) - 9, 13), (18, road(18) - 6, 10), ").replace("mesh(\"hills\"", "HILLS = mesh(\"hills\"")
 T = dict(__name__="town", __file__=str(ROOT / "town.py")); exec(compile(src, "town.py", "exec"), T); s, G, road = T["s"], T["G"], T["road"]; SHOP, GATE, STN = T["SHOP"], T["GATE"], T["STN"]; person, PEOPLE = T["person"], T["F"]["PEOPLE"]
 bpy.context.view_layer.update()
 
@@ -17,7 +17,7 @@ def floor(x, y):
     hit, at, *_ = s.ray_cast(DG, Vector((x, y, 4)), Vector((0, 0, -1))); return at.z if hit and at.z < .9 else .03
 DG = bpy.context.evaluated_depsgraph_get()
 V = lambda x, dy: Vector((x, road(x) + dy, 0))
-WAY = [[V(-54, -2.7), V(-54, -2.7)], [V(-54, -2.7), V(-30, -2.7), V(10, -2.7), V(42, -2.9)], [V(42, -2.9), V(62, -2.7), V(80, -2.6), Vector((STN.x - 11.5, STN.y - 1.5, 0)), Vector((STN.x - 7, STN.y + 6.4, 0)), Vector((STN.x + 2.9, STN.y + 7.6, 0))],
+WAY = [[V(-54, -2.7), V(-54, -2.7)], [V(-54, -2.7), V(-30, -2.7), V(-6, -2.7), V(14, -2.9)], [V(14, -2.9), V(46, -2.7), V(80, -2.6), Vector((STN.x - 11.5, STN.y - 1.5, 0)), Vector((STN.x - 7, STN.y + 6.4, 0)), Vector((STN.x + 2.9, STN.y + 7.6, 0))],
        [Vector((STN.x + 2.9, STN.y + 7.6, 0)), Vector((STN.x + 8.4, STN.y + 7.2, 0)), Vector((STN.x + 11.2, STN.y + 3.4, 0)), Vector((STN.x + 10.6, STN.y - 1.2, 0)), Vector((STN.x + 6, STN.y - 4.2, 0)), V(86, 2.7), V(74, 3.2), Vector((GATE.x - 8.6, GATE.y - 2.3, 0))], [Vector((GATE.x - 8.6, GATE.y - 2.3, 0))] * 2]
 HEAD = [5.7, 5.7, 5.7, 0, 184, 184]
 def line(P):
@@ -38,7 +38,7 @@ for P in WAY:
         p, L_ = along(P, k / 120); q = along(P, min(1, k / 120 + .01))[0] - along(P, max(0, k / 120 - .01))[0]; h = math.atan2(q.y, q.x) if q.length > 1e-4 else R(5.7) if P is not WAY[-1] else R(184); c, d = math.cos(h), math.sin(h); z.append(sum(floor(p.x + x * c - y * d, p.y + x * d + y * c) for x in (-1.72, 1.78) for y in (-.87, .87)) / 4)
     HIGH.append([sum(z[max(0, k - 3):k + 4]) / len(z[max(0, k - 3):k + 4]) for k in range(121)])
 stood = lambda x, y: Vector((x, y, floor(x, y)))
-FEET = [stood(*q[:2]) for q in (V(-52.9, -5.3), V(40.6, -4.9), V(42.2, -5.3), V(44.6, -4.8), (STN.x + 1.0, STN.y + 5.85))]  # before the van stands in the way
+FEET = [stood(*q[:2]) for q in (V(-52.9, -5.3), V(12.9, -4.9), V(14.7, -5.3), V(16.7, -4.7), (STN.x + 1.0, STN.y + 5.85))]  # before the van stands in the way
 BUS, WHEELS, LIGHTS = van()
 def bus(f):
     """Where the van stands, which way it points, and how far its wheels have turned."""
@@ -65,7 +65,7 @@ for x in (-.55, .5):
 notes = [mat(f"note{i}", c, .7) for i, c in enumerate(((.12, .3, .2), (.42, .2, .1), (.16, .2, .42), (.45, .34, .12)))]; rnd = random.Random(3)
 for i, (x, y, k) in enumerate(((-.3, -.05, 7), (-.08, .02, 11), (.14, -.04, 5), (.36, .04, 9))):
     for j in range(k): o = B(TB, x - .075, y - .034, .74 + j * .0032, x + .075, y + .034, .743 + j * .0032, notes[i]); o.rotation_euler = (0, 0, R(rnd.uniform(-9, 9)))
-B(TB, -.52, .1, .74, -.32, .28, .755, dark); T["lamp"]((TB.x + .1, TB.y - .1, 2.35), 42, (1, .8, .52), .22); B(TB, .02, -.18, 2.36, .18, -.02, 2.42, T["lit"]("bulb", (1, .82, .55), 24)); keepw = wire("flex", [(TB.x + .1, TB.y - .1, G + 2.42), (GATE.x - 4.4, GATE.y, G + 3.1)], .008, dark)
+B(TB, -.52, .1, .74, -.32, .28, .755, dark); T["lamp"]((TB.x + .1, TB.y - .1, 2.35), 130, (1, .74, .42), .22); B(TB, .02, -.18, 2.36, .18, -.02, 2.42, T["lit"]("bulb", (1, .82, .55), 24)); keepw = wire("flex", [(TB.x + .1, TB.y - .1, G + 2.42), (GATE.x - 4.4, GATE.y, G + 3.1)], .008, dark)
 person("keeper", (TB.x + .15, TB.y + .78, G + .05), 4, "note", 20); person("buyer", (TB.x - .85, TB.y - .55, G + .05), 118, "talk", 40)
 
 # ---------- The day line, laid over the road for the last view: the way it drove, its trips, and a sun where the money was counted.
@@ -84,7 +84,7 @@ for id_, turn, k in SKIES:
 nt.links.new(last, out.inputs[0])
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(1.6)
 SUN = [(0, 84, 118, 0, (1, .55, .32)), (.6, 80, 112, 1.4, (1, .62, .38)), (1, 58, 66, 3.6, (1, .84, .64)), (2, 26, 20, 4.2, (1, .95, .87)), (2.6, 66, -60, 3, (1, .72, .45)), (3, 84, -74, .5, (1, .5, .26)), (4, 88, -80, 0, (1, .5, .26))]
-AIR = [(0, .55, (.26, .22, .27)), (.5, .5, (.5, .38, .33)), (1, .22, (.62, .66, .74)), (2, .16, (.68, .78, .92)), (2.7, .3, (.6, .45, .34)), (3.3, .6, (.16, .13, .17)), (4, .8, (.022, .03, .055))]
+AIR = [(0, .6, (.2, .15, .24)), (.5, .5, (.52, .32, .27)), (1, .22, (.62, .66, .74)), (2, .16, (.68, .78, .92)), (2.7, .3, (.6, .45, .34)), (3.3, .6, (.16, .13, .17)), (4, .8, (.022, .03, .055))]
 def HAZE(h):
     for p, q in zip(AIR, AIR[1:]):
         if h <= q[0]: t = (h - p[0]) / (q[0] - p[0]); return mix(p[1], q[1], t), mix(p[2], q[2], t)
@@ -101,15 +101,15 @@ s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s
 O = lambda o, x, y, z: Vector((o.x + x, o.y + y, o.z + z))
 U = lambda x, dy, z: Vector((x, road(x) + dy, z))
 STOPS = [
-    dict(at=U(-42.5, -6.4, 1.5), aim=U(-54, -1.6, 1.9), lens=30, ev=.75, hour=.1, tall=(U(-43.5, -6.6, 1.5), U(-54, -2.2, 2.6), 25)),
-    dict(at=U(-46.3, -6.7, 1.62), aim=U(-51.4, -3.2, 1.35), lens=30, ev=.6, hour=.32, tall=(U(-46.4, -7.2, 1.6), U(-51, -3.4, 1.9), 25)),
-    dict(at=U(52.6, -4.9, 1.65), aim=U(42.4, -3.2, 1.35), lens=31, ev=-.2, hour=1.15, tall=(U(52.6, -5.2, 1.65), U(42.4, -3.5, 2.2), 26)),
+    dict(at=U(-42.5, -6.4, 1.5), aim=U(-54, -1.6, 1.9), lens=30, ev=.3, hour=.06, tall=(U(-43.5, -6.6, 1.5), U(-54, -2.2, 2.6), 25)),
+    dict(at=U(-46.3, -6.7, 1.62), aim=U(-51.4, -3.2, 1.35), lens=30, ev=.3, hour=.3, tall=(U(-46.4, -7.2, 1.6), U(-51, -3.4, 1.9), 25)),
+    dict(at=U(25.2, -1.2, 1.6), aim=U(14.6, -3.4, 1.4), lens=31, ev=-.15, hour=1.15, tall=(U(25.4, -1.4, 1.6), U(14.6, -3.6, 2.2), 25)),
     dict(at=O(STN, -5.2, -1.9, 1.65), aim=O(STN, 1.9, 6, 1.5), lens=30, ev=.35, hour=2, tall=(O(STN, -4.2, -2.9, 1.65), O(STN, 1.7, 6, 2.2), 26)),
-    dict(at=O(GATE, 1.6, -8.4, 1.6), aim=O(GATE, -4.3, -2.0, 1.25), lens=32, ev=.95, hour=3.4, tall=(O(GATE, .8, -8.8, 1.6), O(GATE, -3.9, -2.2, 1.8), 27)),
+    dict(at=O(GATE, 1.6, -8.4, 1.6), aim=O(GATE, -4.3, -2.0, 1.25), lens=32, ev=.75, hour=3.5, tall=(O(GATE, .8, -9.4, 1.6), O(GATE, -4.8, -2.2, 1.9), 24)),
     dict(at=Vector((112, -74, 62)), aim=Vector((26, 12, 0)), lens=30, ev=1.9, hour=4, tall=(Vector((104, -62, 78)), Vector((40, 14, 0)), 24))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
-VIA = [[], [U(-26, -5.2, 2.4), U(14, -4.9, 2.6)], [U(64, -3.0, 5.4), U(80, -1.4, 4.2)], [U(84, -2.6, 2.6)], [Vector((78, -8, 14)), Vector((96, -40, 40))]]
+VIA = [[], [U(-26, -5.2, 2.4), U(6, -3.6, 2.6)], [U(35, .2, 4.0), U(60, 1.4, 4.8), U(80, -.6, 3.8)], [U(84, -2.6, 2.6)], [Vector((78, -8, 14)), Vector((96, -40, 40))]]
 def shot(f):
     i, u, r = where(f); A = STOPS[i]
     if not u:
@@ -146,5 +146,5 @@ def set_frame(f):
     for x, start, speed in PEOPLE: L_ = x.action_frame_end - x.action_frame_start; x.strip_time = x.action_frame_start + min(L_, start + (1 - math.cos(2 * math.pi * lf / LOOP)) * 20)
     bpy.context.view_layer.update()
     for arm, slab in HANDS: M = arm.matrix_world; h_, e_ = M @ arm.pose.bones["Bip01 R Hand"].tail, M @ arm.pose.bones["Bip01 Head"].tail; up = (e_ - h_).normalized(); slab.location = h_ + up * .035; slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
-if a.shot == "stops": a.frames = ",".join(str(round(float(i) * (LOOP + MOVE)) + (LOOP // 2 + MOVE // 2 if "." in i else 0)) for i in a.frames.split(","))
+if a.shot == "stops": a.frames = ",".join(str(int(float(i)) * (LOOP + MOVE) + (LOOP + round(float(i) % 1 * MOVE) if "." in i else 0)) for i in a.frames.split(","))
 a.shot = "t" if TALL else "w"; s.frame_set(1); print("OBJECTS", len(s.objects)); render(a, lambda t: set_frame(round(t * (TOTAL - 1))), TOTAL)
