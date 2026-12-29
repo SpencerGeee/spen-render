@@ -103,7 +103,7 @@ s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s
 O = lambda o, x, y, z: Vector((o.x + x, o.y + y, o.z + z))
 U = lambda x, dy, z: Vector((x, road(x) + dy, z))
 STOPS = [
-    dict(at=U(-42.3, -3.9, 1.5), aim=U(-54, 1.9, 1.9), lens=30, ev=.3, hour=.06, tall=(U(-43.3, -3.8, 1.5), U(-54, 1.6, 2.6), 25)),
+    dict(at=U(-45.4, -4.4, 1.5), aim=U(-54, 1.7, 1.9), lens=27, ev=.3, hour=.06, tall=(U(-44.6, -4.6, 1.5), U(-54, 1.6, 2.6), 25)),
     dict(at=U(-46.2, -2.9, 1.62), aim=U(-51.4, .8, 1.35), lens=30, ev=.3, hour=.3, tall=(U(-45.9, -3.3, 1.6), U(-51.6, .5, 1.9), 25)),
     dict(at=U(24.8, 3.7, 1.6), aim=U(14.8, .9, 1.4), lens=31, ev=-.15, hour=1.15, tall=(U(25, 3.4, 1.6), U(14.8, .8, 2.2), 25)),
     dict(at=O(STN, -5.2, -1.9, 1.65), aim=O(STN, 1.9, 6, 1.5), lens=30, ev=.35, hour=2, tall=(O(STN, -4.2, -2.9, 1.65), O(STN, 1.7, 6, 2.2), 26)),
