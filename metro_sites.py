@@ -19,10 +19,11 @@ def build(M, PLACE):
 
     # ---------- The farm, as in Spenfarm's film: the house, the hens, the store, the tank.
     before = set(s.objects); src = (ROOT / "farm.py").read_text(encoding="utf8"); src = quiet(src[:src.index("# ---------- The camera")]); F = dict(__name__="farm", __file__=str(ROOT / "farm.py")); exec(compile(src, "farm.py", "exec"), F)
-    for o in [o for o in s.objects if o not in before]:
-        if o.name.startswith("ground") or o.type == "LIGHT" and o.data.type == "SUN" or o.parent is None and not any(q.type == "ARMATURE" for q in (o, *o.children_recursive)) and (abs(o.location.x - 14) > 37 or abs(o.location.y - 6) > 26): bpy.data.objects.remove(o)
+    gone = [o for o in s.objects if o not in before and (o.name.startswith("ground") or o.type == "LIGHT" and o.data.type == "SUN" or o.parent is None and not any(q.type == "ARMATURE" for q in (o, *o.children_recursive)) and (abs(o.location.x - 14) > 37 or abs(o.location.y - 6) > 26))]
+    for o in gone: bpy.data.objects.remove(o)
     F["HENS"] = []
-    for o in F["LAMPS"]: o.data.energy = 34
+    for o in s.objects:
+        if o not in before and o.type == "LIGHT": o.data.energy = 34  # some lamps left with the houses beyond the plot
     F["glow"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 60
     ground(-26, -20, 52, 32, .0, F["earth"]); hang("farm", before, off=(-14, -6, .1)); say("farm")
 
@@ -35,9 +36,8 @@ def build(M, PLACE):
 
     # ---------- The pharmacy, as in Spencare's film, given a front to the street and homes above it.
     before = set(s.objects); src = (ROOT / "care.py").read_text(encoding="utf8"); src = quiet(src[:src.index("# ---------- Across the street")]); C = dict(__name__="care", __file__=str(ROOT / "care.py")); exec(compile(src, "care.py", "exec"), C)
-    for o in [o for o in s.objects if o not in before]:
-        if o.type == "LIGHT" and o.data.type == "SUN": bpy.data.objects.remove(o)
-        elif o.type == "MESH" and o.parent is None and len(o.data.vertices) and max(o.dimensions) > 60: bpy.data.objects.remove(o)  # its own street ground
+    gone = [o for o in s.objects if o not in before and (o.type == "LIGHT" and o.data.type == "SUN" or o.type == "MESH" and o.parent is None and max(o.dimensions) > 60)]  # its sun and its own street ground
+    for o in gone: bpy.data.objects.remove(o)
     C["opal"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 14
     for k_, e_ in (("PL", 48), ("STRIPS", 12), ("LAB", 16)):
         for o in C[k_]: getattr(o, "data", o).energy = e_
