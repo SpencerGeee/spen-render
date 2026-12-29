@@ -11,7 +11,7 @@ def grain(m, scale, dark, amount, bump=.0):
     """Soft veins and a little relief, so stone is not one flat colour."""
     n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"]; col = b.inputs["Base Color"].default_value[:]
     c, t, r, x = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeValToRGB"), n.new("ShaderNodeMix")
-    t.inputs["Scale"].default_value = scale; t.inputs["Detail"].default_value = 9; t.inputs["Distortion"].default_value = 1.6; r.color_ramp.elements[0].position = .42; r.color_ramp.elements[1].position = .66
+    t.inputs["Scale"].default_value = scale; t.inputs["Detail"].default_value = 9; t.inputs["Distortion"].default_value = .7; r.color_ramp.elements[0].position = .42; r.color_ramp.elements[1].position = .66
     x.data_type = "RGBA"; x.inputs[6].default_value = col; x.inputs[7].default_value = (*dark, 1); q = n.new("ShaderNodeMath"); q.operation = "MULTIPLY"; q.inputs[1].default_value = amount
     l.new(c.outputs["Object"], t.inputs["Vector"]); l.new(t.outputs[0], r.inputs[0]); l.new(r.outputs[0], q.inputs[0]); l.new(q.outputs[0], x.inputs[0]); l.new(x.outputs[2], b.inputs["Base Color"])
     if bump: u = n.new("ShaderNodeBump"); u.inputs["Strength"].default_value = bump; u.inputs["Distance"].default_value = .02; l.new(t.outputs[0], u.inputs["Height"]); l.new(u.outputs[0], b.inputs["Normal"])
@@ -24,7 +24,7 @@ LACQUER = mat("lacquer", (.006, .006, .008), .07); TABLE = mat("table", (.012, .
 LEAF = [grain(mat("leaf", c, .8), 6, d, .6, .5) for c, d in (((.24, .27, .17), (.12, .15, .08)), ((.33, .33, .21), (.18, .19, .11)))]; WATER = mat("water", (.02, .06, .065), .03)
 def lit(name, color):
     m = mat(name, (0, 0, 0), .5); b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value = (*color, 1); return b.inputs["Emission Strength"], m
-GLOW = [lit(f"glow{i}", (1, .60, .28)) for i in range(6)]; G = lambda i: GLOW[i][1]  # one switch for each slab, and one for the town between
+GLOW = [lit(f"glow{i}", (1, .50, .19)) for i in range(6)]; G = lambda i: GLOW[i][1]  # one switch for each slab, and one for the town between
 
 # ---------- Building blocks
 def B(x0, y0, z0, x1, y1, z1, m, r=.035):
@@ -35,7 +35,7 @@ def rod(x, y, z0, z1, r, m): o = lathe("rod", [(0, z0), (r, z0), (r, z1), (0, z1
 def ball(x, y, z, r, m, tall=1.0):
     o = lathe("ball", [(r * math.sin(math.pi * i / 20), -r * tall * math.cos(math.pi * i / 20)) for i in range(21)], m, 40); o.location = (x, y, z); return o
 def tree(x, y, h=1.5, r=.5):
-    rod(x, y, 0, h, .035, BRASS); o = ball(x, y, h, r, rnd.choice(LEAF), rnd.uniform(.9, 1.25)); d = bpy.data.textures.new("d", "CLOUDS"); d.noise_scale = .28; k = o.modifiers.new("d", "DISPLACE"); k.texture = d; k.strength = .16
+    rod(x, y, 0, h, .035, BRASS); o = ball(x, y, h, r, rnd.choice(LEAF), rnd.uniform(.9, 1.25)); d = bpy.data.textures.new("d", "CLOUDS"); d.noise_scale = .28; k = o.modifiers.new("d", "DISPLACE"); k.texture = d; k.strength = .08
 def egg(x, y, z, r, m):
     pts = [(r * math.sin(t) * (1 - .17 * -math.cos(t)), r * 1.32 * -math.cos(t)) for t in (math.pi * i / 40 for i in range(41))]; o = lathe("egg", pts, m, 96); o.location = (x, y, z + r * 1.32); return o
 def place(build, x, y, turn=0):
@@ -110,7 +110,7 @@ for x, w, d, h, y in ((-6.6, 2.0, 2.6, 1.7, .2), (-4.1, 1.7, 3.0, 2.6, 0), (-1.8
     for z in [.45 + .8 * i for i in range(int((h - .3) / .8))]:
         for q in (-.28, .28):
             for f in (-1, 1): B(x + q * w - .16, y + f * d / 2 - .02, z, x + q * w + .16, y + f * d / 2 + .02, z + .48, G(5) if rnd.random() < .5 else BRONZE, 0)
-for x, y, h, r in ((-6.0, 10.9, 1.6, .55), (-7.4, 10.7, 1.2, .42), (5.4, 11.2, 1.7, .6), (6.9, 10.7, 1.2, .45), (-2.0, 14.0, 1.1, .4), (2.6, 14.1, 1.3, .42), (-3.1, 5.0, 1.8, .6), (-3.4, 7.6, 1.3, .45), (-13.4, 4.9, 1.3, .42), (-9.0, 1.7, 1.3, .42), (-8.6, -1.6, 1.7, .55), (13.3, 1.2, 1.5, .5), (13.4, -1.2, 1.1, .4), (13.2, -4.6, 1.4, .45), (3.3, -4.4, 1.5, .5), (3.2, -8.0, 1.1, .4), (4.6, -11.2, 1.7, .6), (6.2, -11.0, 1.2, .45), (7.6, -11.4, 1.4, .5), (4.4, -13.1, 1.1, .42), (-8.6, -10.8, 1.5, .5)): tree(x, y, h, r)
+for x, y, h, r in ((-6.0, 10.9, 1.6, .55), (-7.4, 10.7, 1.2, .42), (5.4, 11.2, 1.7, .6), (6.9, 10.7, 1.2, .45), (-2.0, 14.0, 1.1, .4), (2.6, 14.1, 1.3, .42), (-3.1, 5.0, 1.8, .6), (-3.4, 7.6, 1.3, .45), (-13.4, 4.9, 1.3, .42), (-9.0, 1.7, 1.3, .42), (-8.6, -1.6, 1.7, .55), (13.3, 1.2, 1.5, .5), (13.4, -1.2, 1.1, .4), (13.2, -4.6, 1.4, .45), (3.3, -4.4, 1.5, .5), (3.2, -8.0, 1.1, .4), (6.4, -11.2, .8, .34), (-8.6, -10.8, 1.5, .5)): tree(x, y, h, r)
 
 # ---------- Shrink to a table-top object, then light it like one.
 root = bpy.data.objects.new("root", None); s.collection.objects.link(root)
@@ -118,25 +118,26 @@ for o in list(bpy.data.objects):
     if o is not root and not o.parent: o.parent = root
 root.scale = (K,) * 3; w = bpy.data.worlds.new("dark"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.010, .012, .018, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 1
 P = lambda ang, r, z: Vector((r * math.cos(R(ang)), r * math.sin(R(ang)), z)) * K
-lamp((0, 0, 1.3), (0, 0, 0), .9, 5, (.86, .92, 1)); KEY = lamp((1, 0, .5), (0, 0, 0), .35, 7, (1, .80, .58)); RIM = lamp((1, 0, .5), (0, 0, 0), .7, 9, (.80, .89, 1), .25)
+lamp((0, 0, 1.3), (0, 0, 0), .9, 6, (.86, .92, 1)).visible_glossy = False; KEY = lamp((1, 0, .5), (0, 0, 0), .35, 7, (1, .80, .58)); RIM = lamp((1, 0, .5), (0, 0, 0), .7, 9, (.80, .89, 1), .25)
 
 # ---------- The camera walks round the table. (angle, distance, height), aim, lens, f-stop, how far the subject stands right of the words, light on each slab
-STOPS = [((222, 47, 17), (0, 0, 1.0), 62, 4.0, 7.5, (1, 1, 1, 1, 1, .8)),
-         ((104, 27, 5.0), (0, 11.4, 1.7), 60, 3.2, 3.6, (1.4, .5, .4, .4, .4, .5)),
-         ((142, 28, 6.4), (-8.4, 6.6, 2.0), 60, 3.2, 3.8, (.5, 1.4, .5, .4, .4, .5)),
-         ((190, 27, 4.6), (-11.4, 0, 2.5), 60, 3.2, 3.5, (.4, .5, 1.5, .4, .4, .5)),
-         ((302, 25, 4.6), (7.9, -6.6, 1.6), 58, 3.2, 3.8, (.4, .4, .4, 1.4, .5, .5)),
-         ((258, 28, 5.0), (-2.2, -12.4, 1.1), 60, 3.2, 3.8, (.4, .4, .4, .5, 1.4, .5)),
-         ((270, .4, 74), (0, 0, 0), 62, 5.6, 9.0, (1.5, 1.5, 1.5, 1.5, 1.5, 1.2))]
+STOPS = [((222, 60, 22), (0, 0, .6), 62, 4.0, 9.5, (1, 1, 1, 1, 1, .8)),
+         ((110, 34, 6.2), (0, 11.4, 1.7), 60, 3.2, 3.6, (1.4, .5, .4, .4, .4, .5)),
+         ((128, 37, 7.6), (-8.4, 6.6, 1.9), 60, 3.2, 3.6, (.5, 1.4, .5, .4, .4, .5)),
+         ((206, 34, 6.0), (-11.6, 0, 2.4), 60, 3.2, 3.4, (.4, .5, 1.5, .4, .4, .5)),
+         ((314, 34, 7.4), (8.4, -6.4, 1.6), 58, 3.2, 3.8, (.4, .4, .4, 1.4, .5, .5)),
+         ((252, 35, 6.4), (-1.4, -12.2, 1.1), 60, 3.2, 3.8, (.4, .4, .4, .5, 1.4, .5)),
+         ((270, .4, 92), (0, 0, 0), 62, 5.6, 12.5, (1.5, 1.5, 1.5, 1.5, 1.5, 1.2))]
 cam = camera(); cam.data.clip_end = 100
 def pose_at(f):
     i, k = divmod(f, LOOP + MOVE); u = max(0, k - LOOP + 1) / (MOVE + 1) if k >= LOOP else 0; e = u * u * u * (u * (6 * u - 15) + 10); p, q = STOPS[i], STOPS[min(i + 1, N - 1)]
     breath = (1 - math.cos(2 * math.pi * k / LOOP)) / 2 if k < LOOP else 0  # there and back once in each rest, so the loop has no join
     (A0, r0, z0), (A1, r1, z1) = p[0], q[0]; ang, r, z = mix(A0, A1, e) + 1.6 * breath, mix(r0, r1, e), mix(z0, z1, e); hop = math.sin(math.pi * e) * min(1, abs(A1 - A0) / 70) if u else 0; r += 7 * hop; z += 5 * hop
     at, aim = P(ang, r, z), Vector(mix(p[1], q[1], e)) * K; lens, stop, shift = (mix(p[j], q[j], e) for j in (2, 3, 4)); fwd = (aim - at).normalized(); right = Vector((-math.sin(R(ang)), math.cos(R(ang)), 0))
-    frame(a, cam, at, aim, right * -shift * K, 1.0 if i < 6 else .8, lens * (.74 if TALL else 1), .16); cam.data.dof.focus_distance = (aim - at).length; cam.data.dof.aperture_fstop = stop
-    look(KEY, P(ang - 58 + 7 * breath, 40, 24), aim); look(RIM, P(ang + 158, 46, 22), aim)
-    for j, (g, _) in enumerate(GLOW): g.default_value = 5.5 * mix(p[5][j], q[5][j], e)
+    frame(a, cam, at, aim, right * -shift * K, mix(1.0 if i < 6 else 1.75, 1.0 if i < 5 else 1.75, e), lens * (.86 if TALL else 1), .16); top = mix(i == 6, i >= 5, e); cam.data.dof.focus_distance = (aim - at).length; cam.data.dof.aperture_fstop = stop
+    look(KEY, P(ang - 58 + 7 * breath, 40 + 30 * top, 24 - 8 * top), aim); look(RIM, P(ang + 158, 46 + 30 * top, 22 - 8 * top), aim)
+    KEY.data.energy = 7 + 14 * top; RIM.data.energy = 9 + 12 * top
+    for j, (g, _) in enumerate(GLOW): g.default_value = 2.7 * mix(p[5][j], q[5][j], e)
 s.render.fps = 24
 if a.shot == "stops": a.frames = ",".join(str(int(i) * (LOOP + MOVE)) for i in a.frames.split(","))
 a.shot = "t" if TALL else "w"; render(a, lambda t: pose_at(int(round(t * (TOTAL - 1)))), TOTAL)
