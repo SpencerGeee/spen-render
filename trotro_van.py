@@ -1,11 +1,11 @@
 """A Ghanaian trotro, built from its measurements. van() returns (holder, wheels, lights); it faces +x, stands on z = 0, 1 unit = 1 m."""
 from kit import *
 import bmesh
-L0, L1, HW, BELT, ROOF, WR = -2.72, 2.72, .985, 1.22, 2.36, .335
+L0, L1, HW, BELT, ROOF, WR = -2.72, 2.72, .985, 1.27, 2.36, .335
 AX = (-1.72, 1.78)
 # Side view, from the back bumper round: a short nose, a raked windscreen, a flat roof.
 SIDE = [(L0, .36), (L0 - .02, 1.2), (L0 + .1, 2.2), (L0 + .26, ROOF - .02), (.0, ROOF + .03), (1.36, ROOF), (1.62, ROOF - .1), (2.2, 1.34), (2.56, 1.2), (2.7, 1.0), (L1, .72), (L1, .36)]
-def half(z): return HW - max(0, z - BELT) * .1 - max(0, .62 - z) * .06
+def half(z): return HW - max(0, z - BELT) * .1
 def front(z):
     """How far forward the nose reaches at this height."""
     r = SIDE[6:]
@@ -27,7 +27,7 @@ def van(plate="GT 4821-20", words="Nyame Adom"):
     hold = bpy.data.objects.new("van", None); bpy.context.collection.objects.link(hold); parts = []
     def keep(o): o.parent = hold; parts.append(o); return o
     white, red = mat("vanwhite", (.66, .65, .60), .28, 0, Coat_Weight=.7, Coat_Roughness=.08), mat("vanred", (.25, .028, .012), .3, 0, Coat_Weight=.7, Coat_Roughness=.08)
-    yellow, black, rub = mat("vanyellow", (.78, .36, .006), .32, 0, Coat_Weight=.6), mat("vanblack", (.012, .012, .014), .5), mat("rubber", (.018, .018, .019), .82)
+    yellow, black, rub = mat("vanyellow", (.62, .235, .003), .32, 0, Coat_Weight=.6), mat("vanblack", (.012, .012, .014), .5), mat("rubber", (.018, .018, .019), .82)
     glass = mat("vanglass", (.016, .024, .027), .045, 0, Specular_IOR_Level=.8, Coat_Weight=1, Coat_Roughness=.02); steel, dust = mat("vansteel", (.55, .55, .56), .3, .9), mat("under", (.03, .028, .026), .9)
     lampw = mat("vanlamp", (.9, .9, .88), .12, 0, Emission_Color=(1, .86, .62, 1), Emission_Strength=0, Coat_Weight=1); lampr, lampa = mat("vantail", (.5, .012, .008), .16, 0, Emission_Color=(1, .03, .01, 1), Emission_Strength=0, Coat_Weight=1), mat("vanamber", (.85, .25, .02), .16, 0, Coat_Weight=1)
     # The body: the side view pushed out to both sides, pulled in above the belt, edges rounded, wheel arches cut.
@@ -36,7 +36,7 @@ def van(plate="GT 4821-20", words="Nyame Adom"):
     n = len(P); me = bpy.data.meshes.new("body"); bm = bmesh.new()
     a, b = [bm.verts.new((x, -1, z)) for x, z in P], [bm.verts.new((x, 1, z)) for x, z in P]; bm.faces.new(a); bm.faces.new(b[::-1])
     for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], b[i], b[j], a[j]))
-    for z in (.62, BELT): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
+    for z in (BELT,): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
     for v in bm.verts: v.co.y *= half(v.co.z)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9 and abs(e.verts[0].co.y - e.verts[1].co.y) < .3]
     bmesh.ops.bevel(bm, geom=rim, offset=.075, segments=5, profile=.6, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(white); me.materials.append(dust)
@@ -72,7 +72,7 @@ def van(plate="GT 4821-20", words="Nyame Adom"):
     nose([(-.6, .8), (-.58, .985), (.58, .985), (.6, .8)], black, front, .006, .04)
     for i in range(4): keep(box(front(.82 + i * .045) + .004, -.55, .815 + i * .045, front(.82 + i * .045) + .02, .55, .826 + i * .045, steel))
     for y in (-1, 1):
-        nose([(y * .62, .78), (y * .62, .99), (y * .88, .97), (y * .9, .78)][::y], lampw, front, .012, .03); nose([(y * .62, .7), (y * .62, .765), (y * .9, .765), (y * .9, .7)][::y], lampa, front, .01, .01)
+        nose([(y * .6, .69), (y * .6, 1.005), (y * .895, .985), (y * .915, .69)][::y], black, front, .008, .03); nose([(y * .62, .78), (y * .62, .99), (y * .88, .97), (y * .9, .78)][::y], lampw, front, .012, .03); nose([(y * .62, .7), (y * .62, .765), (y * .9, .765), (y * .9, .7)][::y], lampa, front, .01, .01)
         nose([(y * .8, .8), (y * .8, 1.16), (y * .93, 1.16), (y * .93, .8)][::y], lampr, back, .008, .02); nose([(y * .8, 1.17), (y * .8, 1.26), (y * .92, 1.26), (y * .92, 1.17)][::y], lampa, back, .008, .01)
     fb = keep(box(L1 - .06, -.97, .37, L1 + .09, .97, .58, black)); rb = keep(box(L0 - .1, -.96, .37, L0 + .06, .96, .55, black))
     for o in (fb, rb): m = o.modifiers.new("r", "BEVEL"); m.width = .035; m.segments = 4

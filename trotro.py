@@ -7,15 +7,18 @@ import random, re
 from trotro_van import van, glow, wire, WR
 LOOP, MOVE, N = 60, 48, 6; TOTAL = N * LOOP + (N - 1) * MOVE
 a = args(); W, H = map(int, a.size.split("x")); TALL = H > W
-src = (ROOT / "town.py").read_text(encoding="utf8"); src = src[:src.index("# ---------- Light: the last of the sun")].replace("clear = [", "clear = [(-52, road(-52) - 9, 13), (18, road(18) - 6, 10), ").replace("mesh(\"hills\"", "HILLS = mesh(\"hills\"")
+src = (ROOT / "town.py").read_text(encoding="utf8"); src = src[:src.index("# ---------- Light: the last of the sun")].replace("clear = [", "clear = [(-52, road(-52) - 9, 13), (48, road(48) - 6, 8), ").replace("mesh(\"hills\"", "HILLS = mesh(\"hills\"")
 T = dict(__name__="town", __file__=str(ROOT / "town.py")); exec(compile(src, "town.py", "exec"), T); s, G, road = T["s"], T["G"], T["road"]; SHOP, GATE, STN = T["SHOP"], T["GATE"], T["STN"]; person, PEOPLE = T["person"], T["F"]["PEOPLE"]
 bpy.context.view_layer.update()
 
 # ---------- The van and its way through the town. Heading comes from the line it drives.
-BUS, WHEELS, LIGHTS = van(); RD = .03
+def floor(x, y):
+    """How high the ground is here, looked up before the van and its people arrive."""
+    hit, at, *_ = s.ray_cast(DG, Vector((x, y, 4)), Vector((0, 0, -1))); return at.z if hit and at.z < .9 else .03
+DG = bpy.context.evaluated_depsgraph_get()
 V = lambda x, dy: Vector((x, road(x) + dy, 0))
-WAY = [[V(-54, -2.7), V(-54, -2.7)], [V(-54, -2.7), V(-30, -2.7), V(-6, -2.7), V(14, -2.9)], [V(14, -2.9), V(44, -2.7), V(74, -2.7), V(84, -2.2), V(91, 2.6), Vector((STN.x + 2.9, STN.y + 2.65, 0))],
-       [Vector((STN.x + 2.9, STN.y + 2.65, 0)), Vector((STN.x + 9.5, STN.y + 2.65, 0)), Vector((STN.x + 13.6, STN.y - .8, 0)), Vector((STN.x + 9.5, STN.y - 4.3, 0)), V(86, 2.7), V(74, 3.2), Vector((GATE.x - 8.6, GATE.y - 2.3, 0))], [Vector((GATE.x - 8.6, GATE.y - 2.3, 0))] * 2]
+WAY = [[V(-54, -2.7), V(-54, -2.7)], [V(-54, -2.7), V(-30, -2.7), V(10, -2.7), V(42, -2.9)], [V(42, -2.9), V(62, -2.7), V(80, -2.6), Vector((STN.x - 11.5, STN.y - 1.5, 0)), Vector((STN.x - 7, STN.y + 6.4, 0)), Vector((STN.x + 2.9, STN.y + 7.6, 0))],
+       [Vector((STN.x + 2.9, STN.y + 7.6, 0)), Vector((STN.x + 8.4, STN.y + 7.2, 0)), Vector((STN.x + 11.2, STN.y + 3.4, 0)), Vector((STN.x + 10.6, STN.y - 1.2, 0)), Vector((STN.x + 6, STN.y - 4.2, 0)), V(86, 2.7), V(74, 3.2), Vector((GATE.x - 8.6, GATE.y - 2.3, 0))], [Vector((GATE.x - 8.6, GATE.y - 2.3, 0))] * 2]
 HEAD = [5.7, 5.7, 5.7, 0, 184, 184]
 def line(P):
     P = [Vector(p) for p in P]; ext = [P[0] * 2 - P[1], *P, P[-1] * 2 - P[-2]]; out = []
@@ -28,6 +31,15 @@ def along(P, u):
     want = u * run[-1]; j = next((j for j in range(1, len(run)) if run[j] >= want), len(run) - 1); return f[j - 1].lerp(f[j], (want - run[j - 1]) / max(1e-6, run[j] - run[j - 1])), run[-1]
 def ease(x): x = max(0.0, min(1.0, x)); return x * x * x * (x * (x * 6 - 15) + 10)
 def where(f): i, r = divmod(f, LOOP + MOVE); return (i, 0.0, r) if r < LOOP else (i, ease((r - LOOP + 1) / (MOVE + 1)), r - LOOP)
+HIGH = []
+for P in WAY:
+    z = []
+    for k in range(121):
+        p, L_ = along(P, k / 120); q = along(P, min(1, k / 120 + .01))[0] - along(P, max(0, k / 120 - .01))[0]; h = math.atan2(q.y, q.x) if q.length > 1e-4 else R(5.7) if P is not WAY[-1] else R(184); c, d = math.cos(h), math.sin(h); z.append(sum(floor(p.x + x * c - y * d, p.y + x * d + y * c) for x in (-1.72, 1.78) for y in (-.87, .87)) / 4)
+    HIGH.append([sum(z[max(0, k - 3):k + 4]) / len(z[max(0, k - 3):k + 4]) for k in range(121)])
+stood = lambda x, y: Vector((x, y, floor(x, y)))
+FEET = [stood(*q[:2]) for q in (V(-52.9, -5.3), V(40.6, -4.9), V(42.2, -5.3), V(44.6, -4.8), (STN.x + 1.0, STN.y + 5.85))]  # before the van stands in the way
+BUS, WHEELS, LIGHTS = van()
 def bus(f):
     """Where the van stands, which way it points, and how far its wheels have turned."""
     i, u, _ = where(f)
@@ -36,16 +48,16 @@ def bus(f):
         p, L_ = along(WAY[i], u); d = u * L_; h = HEAD[i]
         if L_ > 1:
             q0, q1 = along(WAY[i], max(0, u - .012))[0], along(WAY[i], min(1, u + .012))[0]; h = math.degrees(math.atan2((q1 - q0).y, (q1 - q0).x)); k = min(1, u / .06, (1 - u) / .06); near = HEAD[i] if u < .5 else HEAD[i + 1]; h = near + (((h - near + 180) % 360) - 180) * k
-    return Vector((p.x, p.y, (G + .06 if (p - STN).length < 9 or (p - GATE).length < 10 else RD))), h, d / WR
+    return Vector((p.x, p.y, HIGH[min(i, N - 2)][round(120 * (u if u else 0 if i < N - 1 else 1))])), h, d / WR
 
 # ---------- People: Kwame with his phone, passengers at the stop, the pump, two at the counting table.
 def phone(o):
     arm = next(q for q in o.children_recursive if q.type == "ARMATURE"); slab = box(-.037, -.004, -.075, .037, .004, .075, T["F"]["slab"].data.materials[0]); scr = box(-.034, -.0052, -.07, .034, -.0045, .07, T["F"]["scr"].data.materials[0]); scr.parent = slab; scr.location = (0, -.0048, .005); HANDS.append((arm, slab))
 HANDS = []; g = Vector((0, 0, G))
-kwame = person("attendant", V(-49.6, -4.5) + g, 74, "phone", 110); phone(kwame)
-wait = [person("buyer", V(12.6, -4.9) + g, 160, "talk", 10), person("keeper", V(14.2, -5.3) + g, 215, "idle", 0), person("attendant", V(16.6, -4.8) + g, 120, "phone", 40)]; phone(wait[2])
-for o in (T["pump"], T["guard"], T["shopper"]): [q.__setattr__("hide_render", True) for q in (o, *o.children_recursive)]
-fuel = person("attendant", (STN.x + 1.1, STN.y + 3.75, G + .22), 205, "phone", 110); phone(fuel)
+kwame = person("attendant", FEET[0], 158, "phone", 110); phone(kwame)
+wait = [person("buyer", FEET[1], 160, "talk", 10), person("keeper", FEET[2], 215, "idle", 0), person("attendant", FEET[3], 120, "phone", 40)]; phone(wait[2])
+for o in (T["pump"], T["guard"], T["shopper"], T["CARS"][0]): [q.__setattr__("hide_render", True) for q in (o, *o.children_recursive)]
+fuel = person("attendant", FEET[4], 25, "phone", 110); phone(fuel)
 B = T["B"]; TB = Vector((GATE.x - 2.9, GATE.y - 2.6, G + .05)); plank, dark, white = T["plank"], T["dark"], T["white"]
 B(TB, -.6, -.35, .7, .6, .35, .74, plank)
 for x in (-.55, .5):
@@ -57,13 +69,13 @@ B(TB, -.52, .1, .74, -.32, .28, .755, dark); T["lamp"]((TB.x + .1, TB.y - .1, 2.
 person("keeper", (TB.x + .15, TB.y + .78, G + .05), 4, "note", 20); person("buyer", (TB.x - .85, TB.y - .55, G + .05), 118, "talk", 40)
 
 # ---------- The day line, laid over the road for the last view: the way it drove, its trips, and a sun where the money was counted.
-sunm = T["lit"]("dayline", (1, .56, .14), 0); mark = T["lit"]("daymark", (1, .95, .88), 0); P = []
+sunm = T["lit"]("dayline", (1, .36, .05), 0); mark = T["lit"]("daymark", (1, .95, .88), 0); P = []
 for w in WAY[1:4]: P += line(w)[:-1]
-ribbon = wire("dayline", [p + Vector((0, 0, .5)) for p in P], .26, sunm); marks = [ribbon]
+ribbon = wire("dayline", [p + Vector((0, 0, .5)) for p in P], .34, sunm); marks = [ribbon]
 for p, r in ((WAY[1][0], .75), (WAY[2][0], .75), (WAY[3][0], .75), (WAY[4][0], 1.5)): o = lathe("mark", [(0, 0), (r, 0), (r, .1), (0, .1)], mark if r < 1 else sunm, 64); o.location = p + Vector((0, 0, .75 if r < 1 else 6.2 * 0 + .8)); marks.append(o)
 
 # ---------- Light. One place's real skies, from dawn to night, mixed by the hour. hour: 0 dawn, 1 morning, 2 noon, 3 dusk, 4 night.
-SKIES = [("qwantani_dawn_puresky", 150, 1.0), ("qwantani_morning_puresky", 205, .85), ("qwantani_noon_puresky", 230, .9), ("qwantani_dusk_1_puresky", 263, .8), ("qwantani_dusk_2_puresky", 263, .34)]
+SKIES = [("qwantani_dawn_puresky", 150, .42), ("qwantani_morning_puresky", 205, 1.0), ("qwantani_noon_puresky", 230, 1.0), ("qwantani_dusk_1_puresky", 263, .5), ("qwantani_dusk_2_puresky", 263, .13)]
 w = bpy.data.worlds.new("day"); s.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); out = nt.nodes.new("ShaderNodeOutputWorld"); co = nt.nodes.new("ShaderNodeTexCoord"); last, BG = None, []
 for id_, turn, k in SKIES:
     e, m, b = nt.nodes.new("ShaderNodeTexEnvironment"), nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeBackground"); e.image = bpy.data.images.load(grab(files(id_)["hdri"]["4k"]["hdr"]["url"], f"hdri/{id_}_4k.hdr")); m.inputs["Rotation"].default_value[2] = R(turn); nt.links.new(co.outputs["Generated"], m.inputs[0]); nt.links.new(m.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], b.inputs[0]); BG.append((b, k)); p = b.outputs[0]
@@ -72,6 +84,11 @@ for id_, turn, k in SKIES:
 nt.links.new(last, out.inputs[0])
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(1.6)
 SUN = [(0, 84, 118, 0, (1, .55, .32)), (.6, 80, 112, 1.4, (1, .62, .38)), (1, 58, 66, 3.6, (1, .84, .64)), (2, 26, 20, 4.2, (1, .95, .87)), (2.6, 66, -60, 3, (1, .72, .45)), (3, 84, -74, .5, (1, .5, .26)), (4, 88, -80, 0, (1, .5, .26))]
+AIR = [(0, .55, (.26, .22, .27)), (.5, .5, (.5, .38, .33)), (1, .22, (.62, .66, .74)), (2, .16, (.68, .78, .92)), (2.7, .3, (.6, .45, .34)), (3.3, .6, (.16, .13, .17)), (4, .8, (.022, .03, .055))]
+def HAZE(h):
+    for p, q in zip(AIR, AIR[1:]):
+        if h <= q[0]: t = (h - p[0]) / (q[0] - p[0]); return mix(p[1], q[1], t), mix(p[2], q[2], t)
+    return AIR[-1][1:]
 def by_hour(h):
     for p, q in zip(SUN, SUN[1:]):
         if h <= q[0]: t = (h - p[0]) / (q[0] - p[0]); return [mix(x, y, t) for x, y in zip(p[1:], q[1:])]
@@ -84,15 +101,15 @@ s.view_settings.look = "AgX - Medium High Contrast"; s.cycles.max_bounces = 7; s
 O = lambda o, x, y, z: Vector((o.x + x, o.y + y, o.z + z))
 U = lambda x, dy, z: Vector((x, road(x) + dy, z))
 STOPS = [
-    dict(at=U(-42.5, -6.4, 1.5), aim=U(-54, -1.6, 1.9), lens=30, ev=1.0, hour=.12, tall=(U(-43.5, -6.6, 1.5), U(-54, -2.2, 2.6), 25)),
-    dict(at=U(-46.3, -6.7, 1.62), aim=U(-51.4, -3.2, 1.35), lens=30, ev=.75, hour=.35, tall=(U(-46.4, -7.2, 1.6), U(-51, -3.4, 1.9), 25)),
-    dict(at=U(25, -5.6, 1.7), aim=U(14.5, -3.2, 1.35), lens=31, ev=-.35, hour=1.1, tall=(U(25, -6, 1.7), U(14.5, -3.6, 2.2), 26)),
-    dict(at=O(STN, -7.4, -4.6, 1.7), aim=O(STN, 2.2, 3.2, 1.5), lens=30, ev=-.45, hour=2, tall=(O(STN, -6.4, -5.6, 1.7), O(STN, 2.0, 3.2, 2.2), 26)),
-    dict(at=O(GATE, 1.6, -8.4, 1.6), aim=O(GATE, -4.3, -2.0, 1.25), lens=32, ev=.75, hour=3.05, tall=(O(GATE, .8, -8.8, 1.6), O(GATE, -3.9, -2.2, 1.8), 27)),
-    dict(at=Vector((112, -74, 62)), aim=Vector((26, 12, 0)), lens=30, ev=1.35, hour=4, tall=(Vector((104, -62, 78)), Vector((40, 14, 0)), 24))]
+    dict(at=U(-42.5, -6.4, 1.5), aim=U(-54, -1.6, 1.9), lens=30, ev=.75, hour=.1, tall=(U(-43.5, -6.6, 1.5), U(-54, -2.2, 2.6), 25)),
+    dict(at=U(-46.3, -6.7, 1.62), aim=U(-51.4, -3.2, 1.35), lens=30, ev=.6, hour=.32, tall=(U(-46.4, -7.2, 1.6), U(-51, -3.4, 1.9), 25)),
+    dict(at=U(52.6, -4.9, 1.65), aim=U(42.4, -3.2, 1.35), lens=31, ev=-.2, hour=1.15, tall=(U(52.6, -5.2, 1.65), U(42.4, -3.5, 2.2), 26)),
+    dict(at=O(STN, -5.2, -1.9, 1.65), aim=O(STN, 1.9, 6, 1.5), lens=30, ev=.35, hour=2, tall=(O(STN, -4.2, -2.9, 1.65), O(STN, 1.7, 6, 2.2), 26)),
+    dict(at=O(GATE, 1.6, -8.4, 1.6), aim=O(GATE, -4.3, -2.0, 1.25), lens=32, ev=.95, hour=3.4, tall=(O(GATE, .8, -8.8, 1.6), O(GATE, -3.9, -2.2, 1.8), 27)),
+    dict(at=Vector((112, -74, 62)), aim=Vector((26, 12, 0)), lens=30, ev=1.9, hour=4, tall=(Vector((104, -62, 78)), Vector((40, 14, 0)), 24))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
-VIA = [[], [U(-26, -5.4, 2.4), U(4, -5.2, 2.6)], [U(44, -3.4, 5.6), U(66, -1.6, 4.4)], [U(84, -2.6, 2.6)], [Vector((78, -8, 14)), Vector((96, -40, 40))]]
+VIA = [[], [U(-26, -5.2, 2.4), U(14, -4.9, 2.6)], [U(64, -3.0, 5.4), U(80, -1.4, 4.2)], [U(84, -2.6, 2.6)], [Vector((78, -8, 14)), Vector((96, -40, 40))]]
 def shot(f):
     i, u, r = where(f); A = STOPS[i]
     if not u:
@@ -119,11 +136,11 @@ def set_frame(f):
     s.view_settings.exposure = ev; j = min(3, int(hour)); t = hour - j
     for n_, (b, k) in enumerate(BG): b.inputs[1].default_value = k * ((1 - t) if n_ == j else t if n_ == j + 1 else 0)
     el, az, power, col = by_hour(hour); sun.rotation_euler = (R(el), 0, R(az)); sun.data.energy = power; sun.data.color = col
-    night = max(1 - hour / .75, min(1, max(0, (hour - 2.45) / .5)), 0); night = max(0, min(1, night)); T["haze"].inputs[1].default_value = T["THICK"] * mix(.25 + .35 * night, .5, 0)
+    night = max(1 - hour / .75, min(1, max(0, (hour - 2.45) / .5)), 0); night = max(0, min(1, night)); thick, tone = HAZE(hour); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick; T["em"].inputs["Color"].default_value = (*tone, 1)
     for d, e in LAMPS: d.energy = e * (night if e else 0)
     for q, e in EMIT: q.default_value = e * max(.12, night)
     glow(LIGHTS, max(0, 1 - hour / .7) * .55 if i < 2 else .0 if i < 3 else (night * .7 if u and i == 3 else 0)); on = 0 if i < 4 else u if u else (0 if i == 4 else 1); on = max(0, on * 1.6 - .6)
-    for m, e in ((sunm, 3.2), (mark, 4)): m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = e * on
+    for m, e in ((sunm, .55), (mark, .8)): m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = e * on
     for o in marks: o.hide_render = on <= 0
     lf = r if not u else r % LOOP
     for x, start, speed in PEOPLE: L_ = x.action_frame_end - x.action_frame_start; x.strip_time = x.action_frame_start + min(L_, start + (1 - math.cos(2 * math.pi * lf / LOOP)) * 20)
