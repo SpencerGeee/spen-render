@@ -126,7 +126,55 @@ PTS = np.array([(x, y, dx, dy, w / 2, h in MAIN) for h, w, P, _ in ROADS for x, 
 def crossing(x, y, i): q = np.hypot(PTS[:, 0] - x, PTS[:, 1] - y) < PTS[:, 4] + 2.4; return bool((q & (PID != i)).any())
 say("road points", len(PTS))
 def near(x, y): q = (PTS[:, 0] - x) ** 2 + (PTS[:, 1] - y) ** 2; i = int(q.argmin()); return math.sqrt(q[i]), PTS[i]
-CLEAR = []  # (x, y, radius) kept free for the seven businesses
+CLEAR, LOW, PATH = [], [], []  # (x, y, radius) kept free: the seven businesses, the view into them, the way of the camera
+# ---------- Where the seven stand, down Oxford Street from north to south, and the flight that joins them.
+LOOP, MOVE, N = 60, 48, 9; TOTAL = N * LOOP + (N - 1) * MOVE
+def front(x, y, back):
+    """A plot whose front looks at the main street, set back from its kerb."""
+    M_ = PTS[PTS[:, 5] > 0]; q = M_[((M_[:, 0] - x) ** 2 + (M_[:, 1] - y) ** 2).argmin()]; d_ = np.array([x, y]) - q[:2]; side = np.array([-q[3], q[2]]); side *= np.sign(side @ d_); p_ = q[:2] + side * (q[4] + back); return Vector((*p_, .02)), math.atan2(side[1], side[0]) - math.pi / 2
+PLACE = dict(shop=front(-200, 330, 8.6), estate=(Vector((-108, 165, 0)), 0), gate=front(-230, 108, 7.6), fuel=front(-240, -8, 7), farm=(Vector((-332, -112, 0)), R(-22)), care=front(-262, -190, 11.4), fleet=front(-349, -314, 3.4))
+def at_(name, x, y, z): p_, t_ = PLACE[name]; return Vector((p_.x + x * math.cos(t_) - y * math.sin(t_), p_.y + x * math.sin(t_) + y * math.cos(t_), p_.z + z))
+S_ = lambda name, at, aim, lens, stop, ev, hour, tall: dict(at=at_(name, *at), aim=at_(name, *aim), lens=lens, stop=stop, ev=ev, hour=hour, tall=(at_(name, *tall[0]), at_(name, *tall[1]), tall[2]))
+STOPS = [
+    dict(at=Vector((-74, 740, 78)), aim=Vector((-176, 330, 4)), lens=32, stop=16, ev=1.5, hour=0., tall=(Vector((-84, 720, 86)), Vector((-172, 380, 4)), 26)),
+    S_("shop", (-6.6, -12.2, 2.3), (.6, 2, 2.5), 28, 4, 1.35, .12, ((-4, -13.5, 2.2), (.6, 2, 3.4), 23)),
+    S_("estate", (-56, -60, 21), (6, 0, 1), 30, 11, 1.5, .24, ((-46, -62, 26), (0, -4, 2), 25)),
+    S_("gate", (-6.4, -12.5, 2.5), (2.6, 0, 2.1), 28, 4, 1.45, .36, ((-3, -13, 2.3), (2.2, 0, 2.9), 24)),
+    S_("fuel", (-17.5, -11, 3.1), (1, 6, 2.7), 27, 5.6, 1.3, .48, ((-13, -14, 3), (-.5, 5, 3.6), 23)),
+    S_("farm", (-27, -18.5, 5.2), (0, -1, 1.7), 28, 5.6, 1.6, .6, ((-24, -20, 5.4), (-3, -2, 2.6), 24)),
+    S_("care", (-5.4, -9.8, 2.2), (.6, 3.4, 2.2), 28, 4, 1.3, .72, ((-3, -11, 2.1), (.2, 3, 3), 23)),
+    S_("fleet", (9.6, -9.4, 2.2), (.4, .6, 1.8), 28, 4, 1.4, .84, ((6.6, -10.6, 2.1), (.6, .6, 2.6), 23)),
+    dict(at=Vector((-440, -560, 104)), aim=Vector((-246, -60, 0)), lens=30, stop=16, ev=1.75, hour=1., tall=(Vector((-432, -545, 112)), Vector((-262, -110, 0)), 25))]
+if TALL:
+    for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
+def ease(x): x = max(0., min(1., x)); return x * x * x * (x * (x * 6 - 15) + 10)
+def where(f): i, r_ = divmod(f, LOOP + MOVE); return (i, 0., r_) if r_ < LOOP else (i, ease((r_ - LOOP + 1) / (MOVE + 1)), r_ - LOOP)
+def shot(f):
+    """Camera at a frame. At rest it drifts out and back the same way, so the second half of a rest is the first half played backwards and need not be rendered."""
+    i, u, r_ = where(f); A = STOPS[i]
+    if not u: at, aim = A["at"], A["aim"]; far = (aim - at).length; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); k = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * min(far, 90) * .03; return at + right * k + Vector((0, 0, k * .25)), aim, A["lens"], A["stop"], A["ev"], A["hour"], far
+    B_ = STOPS[i + 1]; a_, b_ = A["at"], B_["at"]; gap = (b_ - a_).length; rise = min(34, gap * .24) if 0 < i < N - 2 else 0; at = a_.lerp(b_, u); at.z += rise * math.sin(math.pi * u) ** 1.5
+    va, vb = A["aim"] - a_, B_["aim"] - b_; go = (b_ - a_).normalized(); go = (go + Vector((0, 0, -.32))).normalized(); w_ = math.sin(math.pi * u) ** 2 * .75; d_ = va.normalized().slerp(vb.normalized(), ease(u), vb.normalized()); d_ = d_.lerp(go, w_).normalized(); far = mix(va.length, vb.length, u) + rise * 3 * math.sin(math.pi * u)
+    q = lambda n_: mix(A[n_], B_[n_], u); return at, at + d_ * far, q("lens"), mix(A["stop"], B_["stop"], u) + 14 * math.sin(math.pi * u), q("ev"), q("hour"), far
+PATH = [shot(f)[0] for i in range(N - 1) for f in range(i * (LOOP + MOVE) + LOOP, (i + 1) * (LOOP + MOVE) + 1, 2)]
+for n_, (x, y, rad) in dict(shop=(0, 3, 12), gate=(0, 9, 19), fuel=(0, 6, 21), care=(0, 1, 12), fleet=(0, 3, 17), farm=(0, 0, 44)).items(): q = at_(n_, x, y, 0); CLEAR.append((q.x, q.y, rad))
+CLEAR += [(PLACE["estate"][0].x + x, PLACE["estate"][0].y + y, 34) for x in (-42, 0, 42) for y in (-32, 32)]
+for q in STOPS[1:-1]:
+    if q["at"].z < 10: CLEAR += [(*q["at"].lerp(q["aim"], k)[:2], 3 + 2.5 * k) for k in (0, .25, .5, .75)]; CLEAR.append((*q["at"][:2], 5))
+CLEAR += [(p.x, p.y, 5) for p in PATH if p.z < 15]
+def over(x, y, rad, top): return any((p.x - x) ** 2 + (p.y - y) ** 2 < (rad + 5) ** 2 and p.z < top + 4 for p in PATH)
+# Roads stop where a business stands.
+def outside(P): return [bool(all((p[0] - x) ** 2 + (p[1] - y) ** 2 > (r_ - 3) ** 2 for x, y, r_ in CLEAR[:12])) for p in P]
+cut = []
+for h, w, P, n in ROADS:
+    if h in MAIN: cut.append((h, w, P, n)); continue
+    P = np.array([p[:2] for p in walk(P, 4)] + [P[-1]]); run = []
+    for p, ok in zip(P, outside(P)):
+        if ok: run.append(p)
+        if (not ok or p is P[-1]) and len(run) > 2: cut.append((h, w, np.array(run), n))
+        if not ok: run = []
+    if len(run) > 2 and not (cut and cut[-1][2][-1] is run[-1]): cut.append((h, w, np.array(run), n))
+ROADS = cut; PTS = np.array([(x, y, dx, dy, w / 2, h in MAIN) for h, w, P, _ in ROADS for x, y, dx, dy in walk(P, 3)]); PID = np.array([i for i, (h, w, P, _) in enumerate(ROADS) for _ in walk(P, 3)])
 free = lambda x, y, r=0: all((x - p) ** 2 + (y - q) ** 2 > (c + r) ** 2 for p, q, c in CLEAR)
 SIZES = [5, 6.5, 8.5, 11, 14, 18, 24, 32, 44]; built, RECT = [], []; LIGHTS = []
 for x, y, w, d, t in D["b"]:
@@ -140,6 +188,9 @@ for x, y, w, d, t in D["b"]:
     elif area < 170: kind, fl = ("tiled", 1 + (p > .3)) if p < .52 else ("block", rnd.choice([1, 2, 2, 3]))
     else: kind, fl = ("tiled", 2) if p < .22 else ("block", rnd.choice([2, 2, 3, 3, 4]))
     if area > 330 and (main or p > .93) and rnd.random() < .33: kind, fl = "tower", rnd.randint(7, 13)
+    if over(x, y, max(w, d) / 2, fl * 3.3 + 3):
+        if over(x, y, max(w, d) / 2, 6): continue
+        kind, fl = "tiled", 1
     W_ = min(SIZES, key=lambda v: abs(math.log(v / w))); R_ = min((.5, .68, .9), key=lambda v: abs(math.log(v * W_ / d))); D_ = max(3.6, round(W_ * R_, 1)); v = rnd.randrange(3)
     m, li = house(kind, W_, D_, fl, v); turns = [t, t + math.pi]; face = min(turns, key=lambda u: math.cos(u - math.pi / 2 - toward) * -1)  # its front looks at the street
     over = half + 1.6 + d / 2 - dist
@@ -255,7 +306,7 @@ def lampmap():
     def splat(x, y, rad, fn, color):
         n = int(rad / k) + 1; i, j = int((x / TILE + .5) * GLOWN), int((y / TILE + .5) * GLOWN); I, J = np.arange(i - n, i + n + 1), np.arange(j - n, j + n + 1); X, Y = np.meshgrid((I + .5) * k - TILE / 2 - x, (J + .5) * k - TILE / 2 - y); M[np.ix_(J % GLOWN, I % GLOWN)] += fn(X, Y)[..., None] * np.array(color, "f")
     for x, y, z, p, c, spread, size in LIGHTS:
-        shop = z < 5; h = 2.4 if shop else 7.9; rad = 9 if shop else 27; peak = .5 if shop else (.85 if p > 600 else .6); splat(x, y, rad, lambda X, Y: peak * (h * h / (X * X + Y * Y + h * h)) ** 1.9 * np.clip(1 - np.hypot(X, Y) / rad, 0, 1), c)
+        shop = z < 5; h = 2.4 if shop else 7.9; rad = 9 if shop else 27; peak = .8 if shop else (1.5 if p > 600 else 1.1); splat(x, y, rad, lambda X, Y: peak * (h * h / (X * X + Y * Y + h * h)) ** 1.9 * np.clip(1 - np.hypot(X, Y) / rad, 0, 1), c)
     for x, y, t in BEAMS:
         c_, s_ = math.cos(t), math.sin(t)
         def beam(X, Y): u, v = X * c_ + Y * s_, -X * s_ + Y * c_; d = np.maximum(u - 2.3, .01); return np.where(u > 2.3, .7 * np.exp(-(v / (.9 + d * .2)) ** 2) * np.minimum(1, d / 1.5) * np.exp(-d / 6.5), 0)
@@ -265,6 +316,9 @@ def lampmap():
 lampmap()
 far = mesh("far", [(-9000, -9000, -.4), (9000, -9000, -.4), (9000, 9000, -.4), (-9000, 9000, -.4)], [(0, 1, 2, 3)], mat("far", (.03, .035, .03), .9), 0); say("lights", len(LIGHTS))
 
+# ---------- The seven businesses.
+import metro_sites
+if a.shot != "look": LIVE = metro_sites.build(globals(), PLACE)
 # ---------- Sky and air.
 SKY = os.environ.get("SKYNAME", "qwantani_dusk_2_puresky"); bg = sky(SKY, "4k", .27, 200, (.74, .9, 1.22))
 HAZE, THICK, DEEP = (.125, .12, .165), .00042, 9000.
@@ -276,7 +330,7 @@ def air():
         q = N.new("ShaderNodeMath"); q.operation = op
         for v, k in ((x, 0), (y, 1)): L.new(v, q.inputs[k]) if isinstance(v, bpy.types.NodeSocket) else setattr(q.inputs[k], "default_value", v)
         return q.outputs[0]
-    m = rl.outputs["Mist"]; k = f("MULTIPLY", f("SUBTRACT", 1., f("EXPONENT", f("MULTIPLY", m, -THICK * DEEP))), f("LESS_THAN", m, .9995)); x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; L.new(k, x.inputs[0]); L.new(rl.outputs["Image"], x.inputs[6]); x.inputs[7].default_value = (*HAZE, 1); L.new(x.outputs[2], out.inputs[0])
+    m = rl.outputs["Mist"]; k = f("MULTIPLY", f("SUBTRACT", 1., f("EXPONENT", f("MULTIPLY", m, -THICK * DEEP))), f("LESS_THAN", m, .9995)); x = N.new("ShaderNodeMix"); x.name = "haze"; x.data_type = "RGBA"; L.new(k, x.inputs[0]); L.new(rl.outputs["Image"], x.inputs[6]); x.inputs[7].default_value = (*HAZE, 1); L.new(x.outputs[2], out.inputs[0])
 air()
 c = s.cycles; c.max_bounces = 4; c.diffuse_bounces = 1; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 16; c.use_light_tree = True; c.adaptive_threshold = .03; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; s.render.use_persistent_data = True; s.view_settings.look = "AgX - Medium High Contrast"
 cam = camera(35, 5.6); cam.data.dof.use_dof = False; cam.data.clip_end = 20000; cam.data.sensor_fit = "HORIZONTAL"
@@ -288,6 +342,23 @@ def bloom(path):
     im = Image.open(path).convert("RGB"); p = np.asarray(im, "f") / 255; hot = np.clip(p - .78, 0, 1) * 2.2; q = Image.fromarray((np.clip(hot, 0, 1) * 255).astype("uint8")); out = p.copy(); k = im.width / 1920
     for r_, g_ in ((5, .30), (18, .22), (60, .20)): out = 1 - (1 - out) * (1 - np.asarray(q.filter(ImageFilter.GaussianBlur(r_ * k)), "f") / 255 * g_ * 1.6)
     Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype("uint8")).save(path)
-s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.cycles.samples = a.spp; s.render.image_settings.file_format = "PNG"; Path(a.out).mkdir(parents=True, exist_ok=True)
-for f in map(int, a.frames.split(",")):
-    at, aim, lens, ev = LOOKS[f % 10]; look(cam, Vector(at), Vector(aim)); cam.data.lens = lens; s.view_settings.exposure = ev + .35; p = str(Path(a.out).resolve() / f"look-{f:03d}.png"); s.render.filepath = p; bpy.ops.render.render(write_still=True); bloom(p); say("done", f)
+s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.cycles.samples = a.spp; s.render.image_settings.file_format = "PNG"; s.render.fps = 24; s.render.film_transparent = False; Path(a.out).mkdir(parents=True, exist_ok=True)
+SKYNODE = next(n for n in s.world.node_tree.nodes if n.type == "BACKGROUND"); s.render.motion_blur_shutter = .45; bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+def set_frame(f):
+    i, u, r_ = where(f); at, aim, lens, stop, ev, hour, far = shot(f); cam.animation_data_clear(); look(cam, at, aim); cam.data.lens = lens; cam.data.shift_x = 0 if TALL else -.13; cam.data.shift_y = -.07 if TALL else 0; cam.data.dof.use_dof = stop < 12; cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = far; s.view_settings.exposure = ev; s.render.use_motion_blur = u > 0
+    if u:
+        last = None
+        for k, g in ((0, f - 1), (1, f), (2, f + 1)):
+            p = shot(max(0, min(TOTAL - 1, g))); look(cam, p[0], p[1]); e = cam.rotation_euler.copy()
+            if last: e.make_compatible(last); cam.rotation_euler = e
+            last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
+    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.27, .1, ease(hour)); ct.nodes["haze"].inputs[7].default_value = (*(v * mix(1, .45, ease(hour)) for v in HAZE), 1)
+    if a.shot != "look":
+        sway = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * 22 if not u else 0
+        for x, start, speed in LIVE["people"]: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + sway)
+frames = [int(v) for v in a.frames.split(",")]; frames = [v * (LOOP + MOVE) for v in frames] if a.shot == "stops" else frames
+for f in frames:
+    p = str(Path(a.out).resolve() / f"{'look' if a.shot == 'look' else 't' if TALL else 'w'}-{f:03d}.png")
+    if a.shot == "look": at, aim, lens, ev = LOOKS[f]; look(cam, Vector(at), Vector(aim)); cam.data.lens = lens; s.view_settings.exposure = ev + .35
+    else: set_frame(f)
+    s.render.filepath = p; bpy.ops.render.render(write_still=True); bloom(p); say("done", f)
