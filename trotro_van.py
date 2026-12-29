@@ -26,21 +26,25 @@ def rounded(pts, r, n=5):
 def van(plate="GT 4821-20", words="Nyame Adom"):
     hold = bpy.data.objects.new("van", None); bpy.context.collection.objects.link(hold); parts = []
     def keep(o): o.parent = hold; parts.append(o); return o
-    white, red = mat("vanwhite", (.80, .79, .74), .28, 0, Coat_Weight=.7, Coat_Roughness=.08), mat("vanred", (.36, .055, .022), .3, 0, Coat_Weight=.7, Coat_Roughness=.08)
-    yellow, black, rub = mat("vanyellow", (.83, .50, .03), .32, 0, Coat_Weight=.6), mat("vanblack", (.012, .012, .014), .5), mat("rubber", (.018, .018, .019), .82)
+    white, red = mat("vanwhite", (.66, .65, .60), .28, 0, Coat_Weight=.7, Coat_Roughness=.08), mat("vanred", (.25, .028, .012), .3, 0, Coat_Weight=.7, Coat_Roughness=.08)
+    yellow, black, rub = mat("vanyellow", (.78, .36, .006), .32, 0, Coat_Weight=.6), mat("vanblack", (.012, .012, .014), .5), mat("rubber", (.018, .018, .019), .82)
     glass = mat("vanglass", (.016, .024, .027), .045, 0, Specular_IOR_Level=.8, Coat_Weight=1, Coat_Roughness=.02); steel, dust = mat("vansteel", (.55, .55, .56), .3, .9), mat("under", (.03, .028, .026), .9)
     lampw = mat("vanlamp", (.9, .9, .88), .12, 0, Emission_Color=(1, .86, .62, 1), Emission_Strength=0, Coat_Weight=1); lampr, lampa = mat("vantail", (.5, .012, .008), .16, 0, Emission_Color=(1, .03, .01, 1), Emission_Strength=0, Coat_Weight=1), mat("vanamber", (.85, .25, .02), .16, 0, Coat_Weight=1)
     # The body: the side view pushed out to both sides, pulled in above the belt, edges rounded, wheel arches cut.
-    P = rounded(SIDE, .09, 4); n = len(P); me = bpy.data.meshes.new("body"); bm = bmesh.new()
+    P = rounded(SIDE, .09, 4)
+    for x in sorted(AX, reverse=True): P += [(x + math.cos(R(q)) * (WR + .085), max(.36, WR + .02 + math.sin(R(q)) * (WR + .085))) for q in range(0, 181, 10)]
+    n = len(P); me = bpy.data.meshes.new("body"); bm = bmesh.new()
     a, b = [bm.verts.new((x, -1, z)) for x, z in P], [bm.verts.new((x, 1, z)) for x, z in P]; bm.faces.new(a); bm.faces.new(b[::-1])
     for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], b[i], b[j], a[j]))
     for z in (.62, BELT): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
     for v in bm.verts: v.co.y *= half(v.co.z)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9 and abs(e.verts[0].co.y - e.verts[1].co.y) < .3]
-    bmesh.ops.bevel(bm, geom=rim, offset=.075, segments=5, profile=.6, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(white); body = bpy.data.objects.new("body", me); bpy.context.collection.objects.link(body); keep(body)
+    bmesh.ops.bevel(bm, geom=rim, offset=.075, segments=5, profile=.6, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(white); me.materials.append(dust)
+    for f in me.polygons:
+        if abs(f.normal.y) < .5 and f.center.z < .85 and abs(f.center.x) < 2.5: f.material_index = 1
+    body = bpy.data.objects.new("body", me); bpy.context.collection.objects.link(body); keep(body)
     for x in AX:
         for y in (-1, 1):
-            c = lathe("arch", [(0, -.17), (WR + .085, -.17), (WR + .085, .3), (0, .3)], dust, 48); c.rotation_euler = (R(90 * -y), 0, 0); c.location = (x, y * (HW - .1), WR + .02); c.hide_render = True; c.parent = hold; m = body.modifiers.new("cut", "BOOLEAN"); m.object = c; m.operation = "DIFFERENCE"; m.solver = "EXACT"
             pts = [(x + math.cos(R(q)) * (WR + .1), y * (half(WR) - .005), WR + .02 + math.sin(R(q)) * (WR + .1)) for q in range(-8, 189, 7)]; keep(wire("lip", pts, .026, black))
     soft(body, 32)
     def side(poly, m, y, off=.004, r=.05, name="pane"):
@@ -105,7 +109,7 @@ def glow(lights, k):
     w, r, beams = lights; w.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 26 * k; r.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * k
     for b in beams: b.data.energy = 900 * k
 if __name__ == "__main__":
-    a = args(); s = reset(); sky("qwantani_morning_puresky", "2k", .8, 40); plane(200, pbr("aerial_asphalt_01", .25)); h, _, lt = van(); glow(lt, .3); cam = camera(48, 8); cam.data.dof.use_dof = False; s.view_settings.exposure = .1
-    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.energy = 3; sun.data.angle = R(2); sun.rotation_euler = (R(48), 0, R(-40))
+    a = args(); s = reset(); sky("qwantani_morning_puresky", "2k", .55, 40); plane(200, pbr("aerial_asphalt_01", .25)); h, _, lt = van(); glow(lt, .04); cam = camera(48, 8); cam.data.dof.use_dof = False; s.view_settings.exposure = .1
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.energy = 2.4; sun.data.angle = R(2); sun.rotation_euler = (R(48), 0, R(-40))
     V = {0: ((7.2, -5.4, 1.7), (0, 0, 1.1)), 1: ((-7.4, -4.6, 2.2), (0, 0, 1.15)), 2: ((1.2, -9.2, 1.5), (0, 0, 1.15)), 3: ((8.4, 1.2, 1.2), (0, 0, 1.15))}
     a.shot = "van"; tot = 4; render(a, lambda t: look(cam, *V[round(t * 3)]), tot)
