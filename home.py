@@ -181,21 +181,21 @@ rung = pbr("weathered_planks", 1.2, "2k", (1, .8, .6)); lad = bpy.data.objects.n
 for x in (-.22, .22): box(x - .025, -.035, 0, x + .025, .035, 2.75, rung).parent = lad
 for i in range(8): box(-.22, -.02, .3 + i * .31, .22, .02, .34 + i * .31, rung).parent = lad
 lad.location = L(8.45, 1.0, .04); lad.rotation_euler = (R(16), 0, R(3)); cast(5, lad); cast(4, lad)
-plate = lathe("plate", [(0, 0), (.17, 0), (.17, .012), (0, .012)], orange, 64); plate.rotation_euler = (R(-90), 0, 0); plate.location = L(7.72, .222, 1.5); qr = random.Random(4); cell = .018; paper = mat("paper", (.85, .84, .8), .5); B(HO, 7.62, .234, 1.4, 7.82, .238, 1.6, paper)
+plate = lathe("plate", [(0, 0), (.17, 0), (.17, .012), (0, .012)], mat("plate", (.7, .06, .008), .7), 64); plate.rotation_euler = (R(-90), 0, 0); plate.location = L(7.72, .222, 1.5); qr = random.Random(4); cell = .018; paper = mat("paper", (.85, .84, .8), .5); B(HO, 7.62, .234, 1.4, 7.82, .238, 1.6, paper)
 for i in range(10):
     for j in range(10):
         if qr.random() < .5: B(HO, 7.63 + i * cell, .238, 1.41 + j * cell, 7.63 + (i + 1) * cell, .2395, 1.41 + (j + 1) * cell, dark)
-TORCH = lathe("torch", [(0, 0), (.02, 0), (.02, .17), (.034, .205), (.034, .245), (0, .24)], dark, 32); lathe("band", [(.02, .15), (.0235, .15), (.0235, .168), (.02, .168)], orange, 32).parent = TORCH; lathe("bulb", [(0, .2415), (.03, .2415), (.03, .243), (0, .243)], T["lit"]("beambulb", (1, .92, .78), 14), 32).parent = TORCH; cast(5, TORCH); FIND = L(8.08, .4, 1.3); glowing = beam(5, L(7.3, 2.2, 1.3), FIND, 60, 62, (1, .9, .74), .03); glowing.data.spot_blend = 1; TORCHARM = next(q for q in g5.children_recursive if q.type == "ARMATURE")
+TORCH = lathe("torch", [(0, 0), (.02, 0), (.02, .17), (.034, .205), (.034, .245), (0, .24)], dark, 32); lathe("band", [(.02, .15), (.0235, .15), (.0235, .168), (.02, .168)], orange, 32).parent = TORCH; lathe("bulb", [(0, .2415), (.03, .2415), (.03, .243), (0, .243)], T["lit"]("beambulb", (1, .92, .78), 14), 32).parent = TORCH; cast(5, TORCH); FIND = L(8.08, .4, 1.3); glowing = beam(5, L(7.3, 2.2, 1.3), FIND, 40, 62, (1, .9, .74), .03); glowing.data.spot_blend = 1; TORCHARM = next(q for q in g5.children_recursive if q.type == "ARMATURE")
 
 # ---------- Light. trotro.py's skies and sun by the hour, with the morning sun moved to the front of the house. 0 dawn, 1 morning, 2 noon, 3 dusk, 4 night, 5 dawn again.
 i, j = cut(tro, "# ---------- Light. One place's", "# ---------- The camera."); lit_ = tro[i:j]
-for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6"), ("(2.6, 66, -60, 3,", "(2.6, 71, -24, 4.4,"), ("(3, 84, -74, .5", "(3, 84, -34, .5")): assert old in lit_, old; lit_ = lit_.replace(old, new)
+for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ('"qwantani_morning_puresky", 205', '"qwantani_morning_puresky", 325'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6"), ("(2.6, 66, -60, 3,", "(2.6, 71, -24, 4.4,"), ("(3, 84, -74, .5", "(3, 84, -34, .5")): assert old in lit_, old; lit_ = lit_.replace(old, new)
 exec(compile(lit_, "trotro.py", "exec"), globals()); EMIT = [q for q in EMIT if not q[0].node.id_data.name.startswith("Shader")]; keepers = {id(m.node_tree) for m in bpy.data.materials if m.name.startswith("beam")}; EMIT = [(q, e) for q, e in EMIT if id(q.id_data) not in keepers and not any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.startswith("beam"))]
 HOMES = {o.data.name: o.matrix_world.translation - HO for o in s.objects if o.type == "LIGHT"}; STAY = T["STN"] - HO
-def asleep(p): return .04 if (p - STAY).length < 24 else .05 if p.y > 10 and abs(p.x) < 8 else .3 if p.y > 7 and abs(p.x) < 8 else 1
+def asleep(p): return .02 if (p - STAY).length < 26 or p.x > 14 and abs(p.y) < 40 else .05 if p.y > 10 and abs(p.x) < 8 else .3 if p.y > 7 and abs(p.x) < 8 else 1
 bpy.context.view_layer.update(); LAMPS = [(d, e, asleep(HOMES[d.name])) for d, e in LAMPS]; EMIT = [(q, e, .03 if any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.split(".")[0] in ("can", "fascia", "num")) else 1) for q, e in EMIT]
-for k in (0, 3):  # more colour in the first and last light
-    b = BG[k][0]; w_ = b.id_data; src = b.inputs[0].links[0].from_socket; hs = w_.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.55; w_.links.new(src, hs.inputs["Color"]); w_.links.new(hs.outputs[0], b.inputs[0])
+for k in (0, 1, 3):  # more colour in the first and last light
+    b = BG[k][0]; w_ = b.id_data; src = b.inputs[0].links[0].from_socket; hs = w_.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.75; w_.links.new(src, hs.inputs["Color"]); w_.links.new(hs.outputs[0], b.inputs[0])
 s.cycles.diffuse_bounces = 3; sun.data.angle = R(.9)
 
 # ---------- The camera: at, aim, lens, f-stop, exposure, hour; tall screens get their own framing.
@@ -210,13 +210,13 @@ animate(0); arm1 = HANDS[0][0]; hnd, head = bone(arm1, "Bip01 R Hand"), bone(arm
 def S_(at, aim, lens, stop, ev, hour, tall): v = tall if TALL else (at, aim, lens); return dict(at=Vector(v[0]), aim=Vector(v[1]), lens=v[2], stop=stop, ev=ev, hour=hour)
 P1 = head + Vector((-.42, -.36, .1)); P1t = head + Vector((-.5, -.36, .13))
 STOPS = [
-    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .85, .52, (L(-.7, -8.4, 3.0), L(1.2, 4, 2.7), 35)),               # morning: a house behind a wall
+    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .95, .46, (L(-.7, -8.4, 3.0), L(1.2, 4, 2.7), 35)),               # morning: a house behind a wall
     S_(P1, hnd + Vector((.3, .02, -.03)), 38, 4, .3, 1.15, (P1t, hnd + Vector((.25, .0, .0)), 34)),                   # the guest's code
-    S_(L(4.9, 8.55, 5.35), L(-.95, 1.9, 3.1), 25, 6, -.1, 2.0, (L(4.3, 8.7, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
+    S_(L(4.9, 8.55, 5.35), L(-.95, 1.9, 3.1), 25, 6, -.1, 2.0, (L(4.3, 8.5, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
     S_(L(-6.35, 1.35, 2.6), L(1.6, 7.6, 2.45), 29, 6, .45, 2.62, (L(-6.1, 1.3, 2.55), L(-2.0, 4.9, 2.45), 31)),      # evening, and a camera that watches it
     S_(EYE4, L(4.8, 1.8, 1.2), 36, 12, 1.2, 4.0, (EYE4 + Vector((2.2, -.4, .2)), L(6.2, 1.7, 1.2), 52)),             # 02:00, movement
     S_(L(8.7, 5.3, 1.62), L(7.85, 1.3, 1.3), 33, 4.5, 1.25, 4.0, (L(8.3, 5.5, 1.6), L(7.75, 1.4, 1.35), 36)),         # the torch
-    S_(L(8.5, -16.0, 9.0), L(-.3, 5, 1.9), 30, 12, .55, 5.72, (L(5.6, -11.5, 8.2), L(.4, 5.5, 2.0), 35))]             # and a quiet morning
+    S_(L(8.8, -10.6, 8.6), L(-.6, 5, 1.5), 25, 12, .55, 5.72, (L(5.8, -10.0, 8.2), L(.3, 5.5, 1.8), 31))]             # and a quiet morning
 VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(8.5, 4.3, 4.4), L(9.2, -4.5, 7.8)]]
 LIFT = {1: (20, 30), 5: (12, 26)}  # degrees the view rises to the skyline halfway, so people change places out of sight
 def turning(va, vb, x, lift):
@@ -252,7 +252,7 @@ def set_frame(f):
         for o in things: hide(o)
     for o in CAST[now]: hide(o, False)
     step = lambda x, lo, hi: ease((x - lo) / (hi - lo)); seen = step(u, .84, 1) if i == 3 else 1 - step(u, .06, .2) if i == 4 else 0; there = i == 3 and u > .1 or i == 4 and u < .42
-    hide(figure, not there); hide(lad, not (there or now in (4, 5))); hide(tag, seen <= 0); flood.hide_render = seen <= 0; flood.data.energy = 1500 * seen; mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 60 * (step(u, .5, .85) if i == 4 else 1)
+    hide(figure, not there); hide(lad, not (there or now in (4, 5))); hide(tag, seen <= 0); flood.hide_render = seen <= 0; flood.data.energy = 1500 * seen; mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
     animate((1 - math.cos(2 * math.pi * r / LOOP)) * 18 if not u else 0)
     for arm, slab in HANDS: h_, e_ = bone(arm, "Bip01 R Hand"), bone(arm, "Bip01 Head"); up = (e_ - h_).normalized(); slab.location = h_ + up * .03 - Vector((0, 0, .02)); slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
     h_ = bone(TORCHARM, "Bip01 R Hand"); d_ = (FIND - h_).normalized(); TORCH.location = h_ - d_ * .1; TORCH.rotation_euler = d_.to_track_quat("Z", "Y").to_euler(); glowing.location = h_ + d_ * .17; glowing.rotation_euler = d_.to_track_quat("-Z", "Y").to_euler()
