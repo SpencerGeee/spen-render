@@ -65,6 +65,7 @@ def house():
 
 twn = (ROOT / "town.py").read_text(encoding="utf8"); twn = twn[:twn.index("# ---------- Light: the last of the sun")]; i, j = cut(twn, "# ---------- The gate: a walled compound", "\n# ----------"); twn = twn[:i] + "HOUSE()" + twn[j:]
 assert "(GATE.x, GATE.y + 8, 17)" in twn; twn = twn.replace("(GATE.x, GATE.y + 8, 17)", "(GATE.x, GATE.y + 13, 21)")
+old = 'if t["k"] not in ("grass", "shrub") and '; assert old in twn; twn = twn.replace(old, old + 'not (t["k"] == "ashoka" and abs(t["p"][0] - GATE.x) < 16 and abs(t["p"][2] + GATE.y) < 26) and ')  # the pillar trees that stood between the street and the house
 T = dict(__name__="town", __file__=str(ROOT / "town.py"), HOUSE=house); exec(compile(twn, "town.py", "exec"), T); s, G, F, person, put = T["s"], T["G"], T["F"], T["person"], T["put"]; PEOPLE = F["PEOPLE"]
 tro = (ROOT / "trotro.py").read_text(encoding="utf8"); i, j = cut(tro, "def line(P):", "\nHIGH = []"); exec(compile(tro[i:j], "trotro.py", "exec"), globals())
 hide = lambda o, v=True: [q.__setattr__("hide_render", v) for q in (o, *o.children_recursive)]
@@ -158,12 +159,12 @@ cast(2, bike(L(-2.3, -4.6, .05), 40)); card = asset("cardboard_box_01"); cast(2,
 # 02:00. A light comes on over the lawn, and the camera has already drawn a box round what moved.
 def beam(n_, at, aim, power, angle, color, soft=.05):
     d = bpy.data.lights.new("beam", "SPOT"); d.energy = power; d.color = color; d.spot_size = R(angle); d.spot_blend = .5; d.shadow_soft_size = soft; o = bpy.data.objects.new("beam", d); s.collection.objects.link(o); look(o, at, aim); return cast(n_, o)
-beam(4, L(11.9, 6.8, 4.2), L(6.0, 1.4, .3), 5200, 56, (.8, .9, 1))
+beam(4, L(11.9, 6.8, 4.2), L(6.0, 1.4, .3), 1900, 58, (.8, .9, 1))
 EYE4 = L(-9.4, 5.7, 5.5); mark = mat("beammark", (0, 0, 0), .5, 0, Emission_Color=(*NIGHT, 1), Emission_Strength=3.2); tag = bpy.data.objects.new("mark", None); s.collection.objects.link(tag); w_, h_, t_ = .72, 1.12, .035
 for x in (-1, 1):
     for z in (-1, 1):
         for v in ((min(x * w_, x * (w_ - .34)), 0, z * h_ - t_ / 2, max(x * w_, x * (w_ - .34)), .01, z * h_ + t_ / 2), (x * w_ - t_ / 2, 0, min(z * h_, z * (h_ - .34)), x * w_ + t_ / 2, .01, max(z * h_, z * (h_ - .34)))): box(*v, mark).parent = tag
-c_ = bpy.data.curves.new("mark", "FONT"); c_.body = "Movement 02:04"; c_.size = .3; c_.align_x = "CENTER"; c_.extrude = .003; c_.materials.append(mark); o = bpy.data.objects.new("mark", c_); s.collection.objects.link(o); o.parent = tag; o.rotation_euler = (R(90), 0, 0); o.location = (0, 0, h_ + .16)
+c_ = bpy.data.curves.new("mark", "FONT"); c_.body = "Movement 02:04"; c_.size = .3; c_.align_x = "CENTER"; c_.extrude = .003; c_.materials.append(mark); o = bpy.data.objects.new("mark", c_); s.collection.objects.link(o); o.parent = tag; o.rotation_euler = (R(90), 0, 0); o.location = (0, 0, h_ + .2); back = box(-1.12, .012, h_ + .08, 1.12, .02, h_ + .5, brown); back.parent = tag
 tag.location = L(STRAY.x, STRAY.y, .98) + (EYE4 - L(*STRAY)).normalized() * .6; tag.rotation_euler = (L(*STRAY) - EYE4).to_track_quat("Y", "Z").to_euler(); cast(4, tag)
 
 # 02:06. The torch finds how it got in: a ladder left against the wall, beside the plate the guard scans on every round.
@@ -175,7 +176,7 @@ plate = lathe("plate", [(0, 0), (.17, 0), (.17, .012), (0, .012)], orange, 64); 
 for i in range(10):
     for j in range(10):
         if qr.random() < .5: B(HO, 7.63 + i * cell, .238, 1.41 + j * cell, 7.63 + (i + 1) * cell, .2395, 1.41 + (j + 1) * cell, dark)
-TORCH = lathe("torch", [(0, 0), (.017, 0), (.017, .13), (.027, .16), (.027, .185), (0, .185)], dark, 32); cast(5, TORCH); FIND = L(8.2, .4, 1.25); glowing = beam(5, L(7.3, 2.2, 1.3), FIND, 520, 30, (1, .93, .8), .02); TORCHARM = next(q for q in g5.children_recursive if q.type == "ARMATURE")
+TORCH = lathe("torch", [(0, 0), (.017, 0), (.017, .13), (.027, .16), (.027, .185), (0, .185)], dark, 32); cast(5, TORCH); FIND = L(8.08, .4, 1.3); glowing = beam(5, L(7.3, 2.2, 1.3), FIND, 190, 40, (1, .93, .8), .02); TORCHARM = next(q for q in g5.children_recursive if q.type == "ARMATURE")
 
 # ---------- Light. trotro.py's skies and sun by the hour, with the morning sun moved to the front of the house. 0 dawn, 1 morning, 2 noon, 3 dusk, 4 night, 5 dawn again.
 i, j = cut(tro, "# ---------- Light. One place's", "# ---------- The camera."); lit_ = tro[i:j]
@@ -193,15 +194,15 @@ def bone(arm, name):
     return j_(name).lerp(j_("Bip01 R Finger2"), .75) if name.endswith("Hand") else j_(name) + Vector((0, 0, .09))
 animate(0); arm1 = HANDS[0][0]; hnd, head = bone(arm1, "Bip01 R Hand"), bone(arm1, "Bip01 Head"); print("HAND", [round(v, 2) for v in hnd - HO], "HEAD", [round(v, 2) for v in head - HO])
 def S_(at, aim, lens, stop, ev, hour, tall): v = tall if TALL else (at, aim, lens); return dict(at=Vector(v[0]), aim=Vector(v[1]), lens=v[2], stop=stop, ev=ev, hour=hour)
-P1 = head + Vector((-.42, -.36, .1)); P1t = head + Vector((-.62, -.3, .16))
+P1 = head + Vector((-.42, -.36, .1)); P1t = head + Vector((-.5, -.36, .13))
 STOPS = [
-    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .4, .82, (L(-.6, -11.6, 1.65), L(1.0, 0, 2.7), 27)),             # morning: a house behind a wall
-    S_(P1, hnd + Vector((.3, .02, .03)), 38, 4, .3, 1.15, (P1t, hnd + Vector((.25, .0, .0)), 34)),                   # the guest's code
-    S_(L(4.9, 8.55, 5.35), L(.3, 1.6, 3.0), 26, 6, .1, 2.0, (L(4.3, 8.7, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
+    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .45, .74, (L(-.6, -11.6, 1.65), L(1.0, 0, 2.7), 27)),             # morning: a house behind a wall
+    S_(P1, hnd + Vector((.3, .02, -.03)), 38, 4, .3, 1.15, (P1t, hnd + Vector((.25, .0, .0)), 34)),                   # the guest's code
+    S_(L(4.9, 8.55, 5.35), L(-.95, 1.9, 3.1), 25, 6, -.1, 2.0, (L(4.3, 8.7, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
     S_(L(-6.35, 1.35, 2.6), L(1.6, 7.6, 2.45), 29, 6, .45, 2.62, (L(-6.1, 1.3, 2.55), L(-2.0, 4.9, 2.45), 31)),      # evening, and a camera that watches it
-    S_(EYE4, L(4.8, 1.8, 1.2), 36, 12, 1.5, 4.0, (EYE4 + Vector((2.2, -.4, .2)), L(6.2, 1.7, 1.2), 52)),             # 02:00, movement
-    S_(L(8.7, 5.3, 1.62), L(7.85, 1.3, 1.3), 33, 4.5, 1.0, 4.0, (L(8.3, 5.5, 1.6), L(7.75, 1.4, 1.35), 36)),         # the torch
-    S_(L(-6.0, -17.5, 10.0), L(.7, 5, 1.7), 30, 12, .45, 5.85, (L(-2.5, -17.0, 10.5), L(.9, 4, 2.0), 30))]           # and a quiet morning
+    S_(EYE4, L(4.8, 1.8, 1.2), 36, 12, 1.15, 4.0, (EYE4 + Vector((2.2, -.4, .2)), L(6.2, 1.7, 1.2), 52)),             # 02:00, movement
+    S_(L(8.7, 5.3, 1.62), L(7.85, 1.3, 1.3), 33, 4.5, 1.25, 4.0, (L(8.3, 5.5, 1.6), L(7.75, 1.4, 1.35), 36)),         # the torch
+    S_(L(-6.0, -17.5, 10.0), L(.7, 5, 1.7), 30, 12, .45, 5.85, (L(-2.0, -14.5, 9.0), L(.9, 4, 1.7), 30))]           # and a quiet morning
 VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(8.0, 3.4, 5.0), L(2.0, -4, 9.0)]]
 def shot(f):
     i, u, r = where(f); A = STOPS[i]
