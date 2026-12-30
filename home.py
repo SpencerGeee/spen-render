@@ -205,10 +205,12 @@ TORCH = lathe("torch", [(0, 0), (.02, 0), (.02, .17), (.034, .205), (.034, .245)
 # ---------- Light. trotro.py's skies and sun by the hour, with the morning sun moved to the front of the house. 0 dawn, 1 morning, 2 noon, 3 dusk, 4 night, 5 dawn again.
 i, j = cut(tro, "# ---------- Light. One place's", "# ---------- The camera."); lit_ = tro[i:j]
 for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ('"qwantani_morning_puresky", 205', '"qwantani_morning_puresky", 325'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6"), ("(2.6, 66, -60, 3,", "(2.6, 71, -24, 4.4,"), ("(3, 84, -74, .5", "(3, 84, -34, .5")): assert old in lit_, old; lit_ = lit_.replace(old, new)
-exec(compile(lit_, "trotro.py", "exec"), globals()); EMIT = [q for q in EMIT if not q[0].node.id_data.name.startswith("Shader")]; keepers = {id(m.node_tree) for m in bpy.data.materials if m.name.startswith("beam")}; EMIT = [(q, e) for q, e in EMIT if id(q.id_data) not in keepers and not any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.startswith("beam"))]
+exec(compile(lit_, "trotro.py", "exec"), globals()); bpy.context.view_layer.update()
+# What glows, by its material. Phone screens (a picture on the glow) and the beams keep their own light; all else follows the hour.
+OWNER = {m.node_tree: m.name.split(".")[0] for m in bpy.data.materials if m.node_tree}; EMIT = [(q, e, OWNER.get(q.id_data, "")) for q, e in EMIT if not q.node.inputs["Emission Color"].is_linked]; EMIT = [(q, e, .002 if k in ("can", "fascia", "num", "pn") else 1) for q, e, k in EMIT if not k.startswith("beam")]
 HOMES = {o.data.name: o.matrix_world.translation - HO for o in s.objects if o.type == "LIGHT"}; STAY = T["STN"] - HO
 def asleep(p): return .004 if (p - STAY).length < 26 or p.x > 14 and abs(p.y) < 40 else .05 if p.y > 10 and abs(p.x) < 8 else .3 if p.y > 7 and abs(p.x) < 8 else 1
-bpy.context.view_layer.update(); LAMPS = [(d, e, asleep(HOMES[d.name])) for d, e in LAMPS]; EMIT = [(q, e, .002 if any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.split(".")[0] in ("can", "fascia", "num", "pn")) else 1) for q, e in EMIT]
+LAMPS = [(d, e, asleep(HOMES[d.name])) for d, e in LAMPS]; assert sum(k == .004 for *_, k in LAMPS) >= 4, "the station lamps were not found"; print("glow", len(EMIT), "lamps", len(LAMPS), "station", sum(k == .004 for *_, k in LAMPS))
 for k in (0, 1, 3):  # more colour in the first and last light
     b = BG[k][0]; w_ = b.id_data; src = b.inputs[0].links[0].from_socket; hs = w_.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.75; w_.links.new(src, hs.inputs["Color"]); w_.links.new(hs.outputs[0], b.inputs[0])
 s.cycles.diffuse_bounces = 3; sun.data.angle = R(.9)
@@ -267,7 +269,7 @@ def set_frame(f):
         for o in things: hide(o)
     for o in CAST[now]: hide(o, False)
     step = lambda x, lo, hi: ease((x - lo) / (hi - lo)); seen = step(u, .84, 1) if i == 3 else 1 - step(u, .06, .2) if i == 4 else 0; there = i == 3 and u > .1 or i == 4 and u < .42
-    hide(figure, not there); hide(lad, not (there or now in (4, 5))); hide(tag, seen <= 0); flood.hide_render = seen <= 0; flood.data.energy = 1500 * seen; mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
+    hide(figure, not there); hide(lad, not (there or now in (4, 5))); hide(tag, seen <= 0); rest = .22 * (step(u, .5, .85) if i == 4 else 1 - step(u, .1, .5) if i == 5 else 0); flood.hide_render = seen + rest <= 0; flood.data.energy = 1500 * max(seen, rest); mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
     animate((1 - math.cos(2 * math.pi * r / LOOP)) * 18 if not u else 0)
     for arm, slab in HANDS: h_, e_ = bone(arm, "Bip01 R Hand"), bone(arm, "Bip01 Head"); up = (e_ - h_).normalized(); slab.location = h_ + up * .03 - Vector((0, 0, .02)); slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
     h_ = bone(TORCHARM, "Bip01 R Hand"); d_ = (FIND - h_).normalized(); TORCH.location = h_ - d_ * .1; TORCH.rotation_euler = d_.to_track_quat("Z", "Y").to_euler(); glowing.location = h_ + d_ * .17; glowing.rotation_euler = d_.to_track_quat("-Z", "Y").to_euler()
