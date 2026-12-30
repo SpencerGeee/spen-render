@@ -1,7 +1,7 @@
 """Spentech's film: a flight through one big town at dusk, just after rain. The streets and buildings stand where they do in Osu, Accra (metro_map.py; map data (c) OpenStreetMap contributors, ODbL).
 python metro.py --shot look --size 960x540 --spp 32 --frames 0,1 --out out     (look: test views, stops: stage numbers, film: frame numbers)
 1 unit = 1 m, x runs east, y north. Every building is one of about a hundred detailed ones, fitted to a real outline."""
-import gzip, json, random, re, time
+import gzip, json, random, re, time, zlib
 import numpy as np
 from kit import *
 import guard_city as gc
@@ -91,11 +91,12 @@ say("surfaces")
 
 # ---------- Meshes from the shape kit.
 def solid(name, k):
+    own = random.Random(zlib.crc32(name.encode()))
     c = k.done(); n0 = len(c["P"]); wins = k.wins; P = np.concatenate([c["P"], *[w[0] for w in wins]]) if wins else c["P"]; tri = c["I"]; nt, nw = len(tri), len(wins); m = bpy.data.meshes.new(name); m.vertices.add(len(P)); m.vertices.foreach_set("co", np.c_[P[:, 0], -P[:, 2], P[:, 1]].astype("f").ravel())
     quads = np.arange(nw * 4).reshape(-1, 4) + n0; idx = np.r_[tri.ravel(), quads.ravel()].astype("i"); m.loops.add(len(idx)); m.loops.foreach_set("vertex_index", idx); m.polygons.add(nt + nw); m.polygons.foreach_set("loop_start", np.r_[np.arange(nt) * 3, nt * 3 + np.arange(nw) * 4].astype("i"))
     slot = {v: SLOTS.index(LAYER.get(v, conc)) for v in range(17)}; m.polygons.foreach_set("material_index", np.r_[[slot[int(v)] for v in c["A"][tri[:, 0], 3]], np.full(nw, len(SLOTS) - 1)].astype("i")); m.update(calc_edges=True)
     col = np.ones((len(P), 4), "f"); col[:n0, :3] = lin(c["A"][:, :3] / 255); m.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data.foreach_set("color", col.ravel())
-    uv = np.zeros((len(P), 3), "f"); uv[n0:] = np.concatenate([[(0, 0, q), (1, 0, q), (1, 1, q), (0, 1, q)] for q in [rnd.random() for _ in wins]]) if nw else 0; m.attributes.new("wuv", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", uv.ravel())
+    uv = np.zeros((len(P), 3), "f"); uv[n0:] = np.concatenate([[(0, 0, q), (1, 0, q), (1, 1, q), (0, 1, q)] for q in [own.random() for _ in wins]]) if nw else 0; m.attributes.new("wuv", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", uv.ravel())
     room = np.zeros(len(P), "f"); room[n0:] = np.repeat([-1. if w[4] == 3 and w[5] <= .05 else 1. for w in wins], 4) if nw else 0; m.attributes.new("room", "FLOAT", "POINT").data.foreach_set("value", room)
     for q in SLOTS: m.materials.append(q)
     return m
@@ -108,7 +109,7 @@ WHITE = 0xf4f2ec; LIB = {}
 def house(kind, w, d, floors, v):
     key = (kind, w, d, floors, v)
     if key not in LIB:
-        k = Kit(hash(key) % 9999 + 1); q = random.Random(str(key)); trim = q.choice([0x9b9a96, 0xb5ab9a, 0x8a8781, 0xd3c8b4])
+        k = Kit(zlib.crc32(str(key).encode()) % 9999 + 1); q = random.Random(str(key)); trim = q.choice([0x9b9a96, 0xb5ab9a, 0x8a8781, 0xd3c8b4])
         if kind == "tiled": gc.tiled(k, w, d, floors, wall=WHITE, trim=trim, iron=v != 2, roof=q.choice(SHEETS) if v != 2 else 0x9a5a40, hood=True, ac=.12)
         elif kind == "tower": gc.tower(k, w, d, floors, q.choice([0x8b9094, 0x4a4f55, 0xb3aca0]))
         else: gc.block(k, w, d, floors, wall=WHITE, trim=trim, shop=kind == "shop", bal=[False, True, "all"][v % 3], solid=v % 2 == 0, hood=v % 3 == 0, band=v % 2 == 1, ac=.3, gap=q.choice([2.4, 2.8, 3.2]))
@@ -136,15 +137,15 @@ PLACE = dict(shop=front(-200, 330, 8.6), estate=(Vector((-108, 165, 0)), 0), gat
 def at_(name, x, y, z): p_, t_ = PLACE[name]; return Vector((p_.x + x * math.cos(t_) - y * math.sin(t_), p_.y + x * math.sin(t_) + y * math.cos(t_), p_.z + z))
 S_ = lambda name, at, aim, lens, stop, ev, hour, tall: dict(at=at_(name, *at), aim=at_(name, *aim), lens=lens, stop=stop, ev=ev, hour=hour, tall=(at_(name, *tall[0]), at_(name, *tall[1]), tall[2]))
 STOPS = [
-    dict(at=Vector((-74, 740, 78)), aim=Vector((-176, 330, 4)), lens=32, stop=16, ev=1.5, hour=0., tall=(Vector((-84, 720, 86)), Vector((-172, 380, 4)), 26)),
-    S_("shop", (-6.6, -12.2, 2.3), (.6, 2, 2.5), 28, 4, 1.35, .12, ((-4, -13.5, 2.2), (.6, 2, 3.4), 23)),
-    S_("estate", (-56, -60, 21), (6, 0, 1), 30, 11, 1.5, .24, ((-46, -62, 26), (0, -4, 2), 25)),
-    S_("gate", (-6.4, -12.5, 2.5), (2.6, 0, 2.1), 28, 4, 1.45, .36, ((-3, -13, 2.3), (2.2, 0, 2.9), 24)),
-    S_("fuel", (-17.5, -11, 3.1), (1, 6, 2.7), 27, 5.6, 1.3, .48, ((-13, -14, 3), (-.5, 5, 3.6), 23)),
-    S_("farm", (-27, -18.5, 5.2), (0, -1, 1.7), 28, 5.6, 1.6, .6, ((-24, -20, 5.4), (-3, -2, 2.6), 24)),
+    dict(at=Vector((-74, 740, 78)), aim=Vector((-176, 330, 4)), lens=32, stop=16, ev=1.75, hour=0., tall=(Vector((-84, 720, 86)), Vector((-172, 380, 4)), 26)),
+    S_("shop", (-6.6, -12.2, 2.3), (.6, 2, 2.5), 28, 4, 1.15, .12, ((-4, -13.5, 2.2), (.6, 2, 3.4), 23)),
+    S_("estate", (-56, -60, 21), (6, 0, 1), 30, 11, 1.65, .24, ((-46, -62, 26), (0, -4, 2), 25)),
+    S_("gate", (-6.4, -12.5, 2.5), (2.6, 0, 2.1), 28, 4, 1.3, .36, ((-3, -13, 2.3), (2.2, 0, 2.9), 24)),
+    S_("fuel", (-17.5, -11, 3.1), (1, 6, 2.7), 27, 5.6, 1.1, .48, ((-13, -14, 3), (-.5, 5, 3.6), 23)),
+    S_("farm", (-27, -18.5, 5.2), (0, -1, 1.7), 28, 5.6, 1.9, .6, ((-24, -20, 5.4), (-3, -2, 2.6), 24)),
     S_("care", (-5.4, -9.8, 2.2), (.6, 3.4, 2.2), 28, 4, 1.3, .72, ((-3, -11, 2.1), (.2, 3, 3), 23)),
     S_("fleet", (9.6, -9.4, 2.2), (.4, .6, 1.8), 28, 4, 1.4, .84, ((6.6, -10.6, 2.1), (.6, .6, 2.6), 23)),
-    dict(at=Vector((-440, -560, 104)), aim=Vector((-246, -60, 0)), lens=30, stop=16, ev=1.75, hour=1., tall=(Vector((-432, -545, 112)), Vector((-262, -110, 0)), 25))]
+    dict(at=Vector((-440, -560, 104)), aim=Vector((-246, -60, 0)), lens=30, stop=16, ev=1.95, hour=1., tall=(Vector((-432, -545, 112)), Vector((-262, -110, 0)), 25))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
 def ease(x): x = max(0., min(1., x)); return x * x * x * (x * (x * 6 - 15) + 10)
@@ -157,14 +158,14 @@ def shot(f):
     va, vb = A["aim"] - a_, B_["aim"] - b_; go = (b_ - a_).normalized(); go = (go + Vector((0, 0, -.32))).normalized(); w_ = math.sin(math.pi * u) ** 2 * .75; d_ = va.normalized().slerp(vb.normalized(), ease(u), vb.normalized()); d_ = d_.lerp(go, w_).normalized(); far = mix(va.length, vb.length, u) + rise * 3 * math.sin(math.pi * u)
     q = lambda n_: mix(A[n_], B_[n_], u); return at, at + d_ * far, q("lens"), mix(A["stop"], B_["stop"], u) + 14 * math.sin(math.pi * u), q("ev"), q("hour"), far
 PATH = [shot(f)[0] for i in range(N - 1) for f in range(i * (LOOP + MOVE) + LOOP, (i + 1) * (LOOP + MOVE) + 1, 2)]
-for n_, (x, y, rad) in dict(shop=(0, 3, 12), gate=(0, 9, 19), fuel=(0, 6, 21), care=(0, 1, 12), fleet=(0, 3, 17), farm=(0, 0, 44)).items(): q = at_(n_, x, y, 0); CLEAR.append((q.x, q.y, rad))
-CLEAR += [(PLACE["estate"][0].x + x, PLACE["estate"][0].y + y, 34) for x in (-42, 0, 42) for y in (-32, 32)]
+for n_, x, y, rad in (("shop", 0, 3, 12), ("shop", -14, 4, 11), ("shop", -30, 5, 10), ("shop", 13, 4, 8), ("gate", 0, 9, 19), ("gate", -5, 25, 15), ("gate", 13, 13, 9), ("fuel", 0, 6, 21), ("fuel", -1, 19, 12), ("fuel", 20, 24, 10), ("care", 0, 1, 12), ("care", -12.6, 3.8, 9), ("care", 14.4, 4.8, 10), ("fleet", 0, 3, 17), ("farm", 0, 0, 44)): q = at_(n_, x, y, 0); CLEAR.append((q.x, q.y, rad))
+CLEAR += [(PLACE["estate"][0].x + x, PLACE["estate"][0].y + y, 34) for x in (-42, 0, 42) for y in (-32, 32)]; PLOTS_ = len(CLEAR)
 for q in STOPS[1:-1]:
     if q["at"].z < 10: CLEAR += [(*q["at"].lerp(q["aim"], k)[:2], 3 + 2.5 * k) for k in (0, .25, .5, .75)]; CLEAR.append((*q["at"][:2], 5))
 CLEAR += [(p.x, p.y, 5) for p in PATH if p.z < 15]
 def inway(x, y, rad, top): return any((p.x - x) ** 2 + (p.y - y) ** 2 < (rad + 5) ** 2 and p.z < top + 4 for p in PATH)
 # Roads stop where a business stands.
-def outside(P): return [bool(all((p[0] - x) ** 2 + (p[1] - y) ** 2 > (r_ - 3) ** 2 for x, y, r_ in CLEAR[:12])) for p in P]
+def outside(P): return [bool(all((p[0] - x) ** 2 + (p[1] - y) ** 2 > (r_ - 3) ** 2 for x, y, r_ in CLEAR[:PLOTS_])) for p in P]
 cut = []
 for h, w, P, n in ROADS:
     if h in MAIN: cut.append((h, w, P, n)); continue
@@ -176,6 +177,27 @@ for h, w, P, n in ROADS:
     if len(run) > 2 and not (cut and cut[-1][2][-1] is run[-1]): cut.append((h, w, np.array(run), n))
 ROADS = cut; PTS = np.array([(x, y, dx, dy, w / 2, h in MAIN) for h, w, P, _ in ROADS for x, y, dx, dy in walk(P, 3)]); PID = np.array([i for i, (h, w, P, _) in enumerate(ROADS) for _ in walk(P, 3)])
 free = lambda x, y, r=0: all((x - p) ** 2 + (y - q) ** 2 > (c + r) ** 2 for p, q, c in CLEAR)
+asph = surface("asphalt", "clean_asphalt", 4.2, .9, wet=1., own=False, res="2k", tone=.075); pave = surface("pave", "concrete_pavers_02", 2.6, 1, wet=.7, own=False, res="2k", tone=.22); soil = surface("soil", "red_laterite_soil_stones", 5, 1, wet=.5, own=False, res="2k", tone=.12, pools=(.6, .67), grow=.85); paint = mat("paint", (.62, .61, .56), .45); kerb = mat("kerb", (.36, .35, .33), .7)
+TREES = [asset("island_tree_02"), asset("jacaranda_tree"), asset("island_tree_01")]; BUSH = [asset("shrub_01"), asset("shrub_04")]
+i0 = (ROOT / "town.py").read_text(encoding="utf8"); i0 = i0[i0.index("def model("):]; exec(i0[:i0.index("\nCARS = ")])
+CARPAINT = [0xd8dadc, 0xb9bcc0, 0x26282b, 0x14161a, 0x7b8086, 0x5c1518, 0x1c2f4d, 0x3f4a42, 0xc9c3b4, 0xe4e6e8]
+white_, red_ = shine("headlight", (1, .9, .74), 90), shine("taillight", (1, .03, .015), 22)
+def car(path, length, beams):
+    e = model(path, (0, 0, 0), 0, length); c = bpy.data.collections.new("car"); bpy.context.view_layer.update(); half = max((o.matrix_world @ Vector(q)).y for o in e.children_recursive if o.type == "MESH" for q in o.bound_box)
+    for o in [e, *e.children_recursive]:
+        for q in list(o.users_collection): q.objects.unlink(o)
+        c.objects.link(o)
+    for m in {q.material for o in e.children_recursive for q in o.material_slots if q.material and q.material.name.split(".")[0] == "paint"}:
+        b = m.node_tree.nodes["Principled BSDF"]; g = G.__new__(G); g.t = m.node_tree; g.to(ramp(g, g.n("ObjectInfo").outputs["Random"], CARPAINT), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .28; b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = .04
+    for sx, m, z in ((1, white_, .68), (-1, red_, .86)):
+        for sy in (-1, 1):
+            o = box(-.03, -.13, -.05, .03, .13, .05, m); [q.objects.unlink(o) for q in list(o.users_collection)]; c.objects.link(o); o.location = (sx * (length / 2 - .1), sy * half * .72, z)
+    if False: l = bpy.data.lights.new("beam", "SPOT"); l.energy = 260; l.spot_size = R(58); l.spot_blend = .8; l.shadow_soft_size = .1; l.color = (1, .9, .74); o = bpy.data.objects.new("beam", l); c.objects.link(o); o.location = (length / 2 + .05, 0, .7); o.rotation_euler = (R(84), 0, R(-90))
+    return c
+CAR = [car("estate_assets/sedan/sedan.glb", 4.6, True), car("estate_assets/taxi/taxi.glb", 4.4, True)]
+# ---------- The seven businesses.
+import metro_sites
+if a.shot != "look": LIVE = metro_sites.build(globals(), PLACE)
 SIZES = [5, 6.5, 8.5, 11, 14, 18, 24, 32, 44]; built, RECT = [], []; LIGHTS = []
 for x, y, w, d, t in D["b"]:
     if not free(x, y, max(w, d) / 2): continue
@@ -211,7 +233,6 @@ def ribbon(lines, z):
         for p, n_ in zip(P, nrm): V += [(*(p + n_ * l), z), (*(p + n_ * r), z)]
         F += [(b + 2 * i, b + 2 * i + 1, b + 2 * i + 3, b + 2 * i + 2) for i in range(len(P) - 1)]
     return V, F
-asph = surface("asphalt", "clean_asphalt", 4.2, .9, wet=1., own=False, res="2k", tone=.075); pave = surface("pave", "concrete_pavers_02", 2.6, 1, wet=.7, own=False, res="2k", tone=.22); soil = surface("soil", "red_laterite_soil_stones", 5, 1, wet=.5, own=False, res="2k", tone=.12, pools=(.6, .67), grow=.85); paint = mat("paint", (.62, .61, .56), .45); kerb = mat("kerb", (.36, .35, .33), .7)
 GROUND = bpy.data.collections.new("ground")
 def lay(name, V, F, m): o = mesh(name, V, F, m, 0); [c.objects.unlink(o) for c in list(o.users_collection)]; GROUND.objects.link(o); return o
 smooth_ = lambda P: np.array([p[:2] for p in walk(P, 5)] + [P[-1]]) if len(P) > 1 else P
@@ -252,7 +273,7 @@ cu = bpy.data.curves.new("wires", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth
 for q in WIRE:
     sp = cu.splines.new("POLY"); sp.points.add(len(q) - 1)
     for i, p in enumerate(q): sp.points[i].co = (*p, 1)
-TREES = [asset("island_tree_02"), asset("jacaranda_tree"), asset("island_tree_01")]; BUSH = [asset("shrub_01"), asset("shrub_04")]; greens = bpy.data.collections.new("greens")
+greens = bpy.data.collections.new("greens")
 for m in {q.material for c in TREES + BUSH for o in c.all_objects for q in o.material_slots if q.material}:
     g = G.__new__(G); g.m = m; g.t = m.node_tree; g.b = next((n for n in g.t.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if g.b and g.b.inputs["Base Color"].links: g.lamplit(g.b.inputs["Base Color"].links[0].from_socket)
@@ -266,22 +287,7 @@ for _ in range(11000):
     i = rnd.choices((0, 1, 2), (5, 3, 3))[0]; plant(TREES[i], x, y, 0, rnd.uniform(6, 13) / HT[i], greens); count += 1
     if rnd.random() < .5: plant(rnd.choice(BUSH), x + rnd.uniform(-3, 3), y + rnd.uniform(-3, 3), 0, rnd.uniform(1, 2.2), greens)
 say("trees", count)
-i0 = (ROOT / "town.py").read_text(encoding="utf8"); i0 = i0[i0.index("def model("):]; exec(i0[:i0.index("\nCARS = ")])
-CARPAINT = [0xd8dadc, 0xb9bcc0, 0x26282b, 0x14161a, 0x7b8086, 0x5c1518, 0x1c2f4d, 0x3f4a42, 0xc9c3b4, 0xe4e6e8]
-white_, red_ = shine("headlight", (1, .9, .74), 90), shine("taillight", (1, .03, .015), 22)
-def car(path, length, beams):
-    e = model(path, (0, 0, 0), 0, length); c = bpy.data.collections.new("car"); bpy.context.view_layer.update(); half = max((o.matrix_world @ Vector(q)).y for o in e.children_recursive if o.type == "MESH" for q in o.bound_box)
-    for o in [e, *e.children_recursive]:
-        for q in list(o.users_collection): q.objects.unlink(o)
-        c.objects.link(o)
-    for m in {q.material for o in e.children_recursive for q in o.material_slots if q.material and q.material.name.split(".")[0] == "paint"}:
-        b = m.node_tree.nodes["Principled BSDF"]; g = G.__new__(G); g.t = m.node_tree; g.to(ramp(g, g.n("ObjectInfo").outputs["Random"], CARPAINT), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .28; b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = .04
-    for sx, m, z in ((1, white_, .68), (-1, red_, .86)):
-        for sy in (-1, 1):
-            o = box(-.03, -.13, -.05, .03, .13, .05, m); [q.objects.unlink(o) for q in list(o.users_collection)]; c.objects.link(o); o.location = (sx * (length / 2 - .1), sy * half * .72, z)
-    if False: l = bpy.data.lights.new("beam", "SPOT"); l.energy = 260; l.spot_size = R(58); l.spot_blend = .8; l.shadow_soft_size = .1; l.color = (1, .9, .74); o = bpy.data.objects.new("beam", l); c.objects.link(o); o.location = (length / 2 + .05, 0, .7); o.rotation_euler = (R(84), 0, R(-90))
-    return c
-CAR = [car("estate_assets/sedan/sedan.glb", 4.6, True), car("estate_assets/taxi/taxi.glb", 4.4, True)]; traffic = bpy.data.collections.new("traffic"); count = 0
+traffic = bpy.data.collections.new("traffic"); count = 0
 BEAMS = []
 def drive(x, y, t, which=None): o = bpy.data.objects.new("car", None); o.instance_type = "COLLECTION"; o.instance_collection = which or rnd.choice(CAR); o.location = (x, y, .08); o.rotation_euler = (0, 0, t); traffic.objects.link(o); BEAMS.append((x, y, t))
 for i_, (h, w, P, n_) in enumerate(ROADS):
@@ -306,7 +312,7 @@ def lampmap():
     def splat(x, y, rad, fn, color):
         n = int(rad / k) + 1; i, j = int((x / TILE + .5) * GLOWN), int((y / TILE + .5) * GLOWN); I, J = np.arange(i - n, i + n + 1), np.arange(j - n, j + n + 1); X, Y = np.meshgrid((I + .5) * k - TILE / 2 - x, (J + .5) * k - TILE / 2 - y); M[np.ix_(J % GLOWN, I % GLOWN)] += fn(X, Y)[..., None] * np.array(color, "f")
     for x, y, z, p, c, spread, size in LIGHTS:
-        shop = z < 5; h = 2.4 if shop else 7.9; rad = 9 if shop else 27; peak = .8 if shop else (1.5 if p > 600 else 1.1); splat(x, y, rad, lambda X, Y: peak * (h * h / (X * X + Y * Y + h * h)) ** 1.9 * np.clip(1 - np.hypot(X, Y) / rad, 0, 1), c)
+        shop = z < 5; h = 2.4 if shop else 7.9; rad = 9 if shop else 27; peak = .8 if shop else (1.7 if p > 600 else 1.3); splat(x, y, rad, lambda X, Y: peak * (h * h / (X * X + Y * Y + h * h)) ** 1.9 * np.clip(1 - np.hypot(X, Y) / rad, 0, 1), c)
     for x, y, t in BEAMS:
         c_, s_ = math.cos(t), math.sin(t)
         def beam(X, Y): u, v = X * c_ + Y * s_, -X * s_ + Y * c_; d = np.maximum(u - 2.3, .01); return np.where(u > 2.3, .7 * np.exp(-(v / (.9 + d * .2)) ** 2) * np.minimum(1, d / 1.5) * np.exp(-d / 6.5), 0)
@@ -316,9 +322,6 @@ def lampmap():
 lampmap()
 far = mesh("far", [(-15000, -15000, -.4), (15000, -15000, -.4), (15000, 15000, -.4), (-15000, 15000, -.4)], [(0, 1, 2, 3)], mat("far", (.03, .035, .03), .9), 0); say("lights", len(LIGHTS))
 
-# ---------- The seven businesses.
-import metro_sites
-if a.shot != "look": LIVE = metro_sites.build(globals(), PLACE)
 # ---------- Sky and air.
 SKY = os.environ.get("SKYNAME", "qwantani_dusk_2_puresky"); bg = sky(SKY, "4k", .27, 200, (.74, .9, 1.22))
 HAZE, THICK = (.062, .06, .092), .00034
@@ -359,7 +362,7 @@ def set_frame(f):
             p = shot(max(0, min(TOTAL - 1, g))); look(cam, p[0], p[1]); e = cam.rotation_euler.copy()
             if last: e.make_compatible(last); cam.rotation_euler = e
             last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
-    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.27, .1, ease(hour)); AIR.nodes["glow"].inputs[0].default_value = (*(v * mix(1, .45, ease(hour)) for v in HAZE), 1)
+    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.2, .075, ease(hour)); AIR.nodes["glow"].inputs[0].default_value = (*(v * mix(.74, .32, ease(hour)) for v in HAZE), 1)
     if a.shot != "look":
         sway = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * 22 if not u else 0
         for x, start, speed in LIVE["people"]: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + sway)
