@@ -53,7 +53,7 @@ def stand_(n_, who, x, y, turn, clip, start=0): cast(n_, LIVE["F"]["person"](who
 def local(n_, at, aim, size, power, color): cast(n_, lamp(at_("gate", *at), at_("gate", *aim), size, power, color))
 def torch(n_, at, aim, power, angle=26):
     d = bpy.data.lights.new("torch", "SPOT"); d.energy = power; d.color = (1, .95, .84); d.spot_size = R(angle); d.spot_blend = .55; d.shadow_soft_size = .03; o = bpy.data.objects.new("torch", d); s.collection.objects.link(o); look(o, at_("gate", *at), at_("gate", *aim)); cast(n_, o)
-stand_(0, "guard", 2.5, -2.7, -38, "idle", 10)
+stand_(0, "guard", 3.2, -3.0, 142, "phone", 40)  # the same guard in the same place, so nothing jumps on the way in
 stand_(1, "guard", 3.2, -3.0, 142, "phone", 40); local(1, (3.42, -2.66, 1.32), (3.2, -3.0, 1.6), .08, 1.2, (.7, .85, 1))
 stand_(2, "guard", .5, -.7, -14, "idle", 60)
 local(3, (7.9, -2.5, 1.5), (7.2, -1.6, 1.1), .12, 5, (1, .08, .03))
@@ -64,20 +64,19 @@ for n_, x, y, t in ((4, 6.4, -9.3, 180),):
     o = bpy.data.objects.new("cab", None); o.instance_type = "COLLECTION"; o.instance_collection = CAR[1]; o.location = at_("gate", x, y, .06); o.rotation_euler = (0, 0, R(t) + PLACE["gate"][1]); s.collection.objects.link(o); cast(n_, o)
 for o in s.objects:  # cars left for the night: the one that hides the round is gone
     if o.instance_collection in CAR and (o.matrix_world.translation - at_("gate", -10, 9, .1)).length < 1: o.hide_render = True
-# What a cabin has in it, all scanned (Poly Haven, CC0): a plastic chair pushed back, a clock, a flask, the clipboard, the radio.
+# What a cabin has in it, all scanned (Poly Haven, CC0): a plastic chair pushed back, a flask, the clipboard, the radio.
 cx, cy, deg = 7.4, -1.9, math.degrees(PLACE["gate"][1])
 def prop(id, x, y, z, turn, size=1.): return put(asset(id), at_("gate", x, y, z), turn + deg, size)
-prop("plastic_monobloc_chair_01", cx - .15, cy + .3, .25, 150); prop("wall_clock", cx + 1.19, cy + .1, 1.98, -90); prop("plastic_thermos", cx + 1.0, cy - .7, 1.075, 20); prop("clipboard", cx - .92, cy - .72, 1.075, 12); prop("vintage_radio_transceiver", cx + .98, cy - .35, .26, -90); prop("korean_fire_extinguisher_01", cx + 1.0, cy + .85, .25, -60)
+prop("plastic_monobloc_chair_01", cx - .15, cy + .3, .25, 150); prop("plastic_thermos", cx + 1.0, cy - .7, 1.075, 20); prop("clipboard", cx - .92, cy - .72, 1.075, 12); prop("vintage_radio_transceiver", cx + .98, cy - .35, .26, -90); prop("korean_fire_extinguisher_01", cx - .2, cy + .85, .25, 120)
 for m in bpy.data.materials:
     if m.name.startswith("cctv"): m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0
 feed = mat("feed", (0, 0, 0), .4); q = feed.node_tree; e = q.nodes.new("ShaderNodeTexImage"); e.image = bpy.data.images.load(str(ROOT / "watch_assets/cctv.png")); b = q.nodes["Principled BSDF"]; q.links.new(e.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.6
 for j_, x in enumerate((-.56, .14)):  # both monitors face the empty chair
     x0, x1, y = cx + x, cx + x + .44, cy - .55; o = mesh("monitor", [(x1, y, 1.09), (x0, y, 1.09), (x0, y, 1.37), (x1, y, 1.37)], [(0, 1, 2, 3)], feed, 0); uv = o.data.uv_layers.new()
     for l in o.data.loops: v = o.data.vertices[l.vertex_index].co; uv.data[l.index].uv = ((x1 - v.x) / .44 * .5 + .5 * j_, (v.z - 1.09) / .28)
-    o.location = at_("gate", 0, 0, -.02); o.rotation_euler = (0, 0, PLACE["gate"][1])
-air_done = AIR''')
+    o.location = at_("gate", 0, 0, -.02); o.rotation_euler = (0, 0, PLACE["gate"][1])''')
 swap("s.frame_set(1); SKYNODE.inputs", "    if a.shot != \"look\":", '''s.frame_set(1); j = min(N - 2, int(hour)); g = ease(hour - j); (m0, k0, t0), (m1, k1, t1) = SKIES[j], SKIES[j + 1]; power = math.exp(mix(math.log(k0), math.log(k1), g)); SKYNODE.inputs["Strength"].default_value = power; mix_.inputs[0].default_value = mix(m0, m1, g); tint_.inputs[7].default_value = (*mix(t0, t1, g), 1); AIR.nodes["glow"].inputs[0].default_value = (*(v * power / .2 for v in HAZE), 1)
-    now = round(hour)  # people change places at the middle of a move, while the view is turned away and blurred
+    now = j + (hour - j > (.5, .5, .5, .1, .5, .2)[j])  # people change places on the way, at the point where neither place is in view
     for n_, things in CAST.items():
         for o in things: o.hide_render = n_ != now
 ''')
