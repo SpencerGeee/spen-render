@@ -4,7 +4,10 @@ import subprocess, sys
 from pathlib import Path
 from PIL import Image
 src, cut, n, dst = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), Path(sys.argv[4]); crf = sys.argv[5] if len(sys.argv) > 5 else "23"; LOOP, MOVE = 60, 48; (dst / "s").mkdir(parents=True, exist_ok=True)
-frame = lambda i: src / f"{cut}-{i:03d}.png"; total = n * LOOP + (n - 1) * MOVE; gone = [i for i in range(total) if not frame(i).exists()]
+def frame(i):
+    """A frame's file. Where a rest drifts out and back the same way (metro.py) its second half is the first half backwards and is not rendered."""
+    p = src / f"{cut}-{i:03d}.png"; r = i % (LOOP + MOVE); return p if p.exists() or not LOOP / 2 < r < LOOP else src / f"{cut}-{i - 2 * r + LOOP:03d}.png"
+total = n * LOOP + (n - 1) * MOVE; gone = [i for i in range(total) if not frame(i).exists()]
 if gone: sys.exit(f"{len(gone)} frames missing: {gone[:20]}")
 def clip(name, ids):
     one(name, ids, dst, "trunc(iw/2)*2:trunc(ih/2)*2", crf); one(name, ids, dst / "s", "960:-2" if cut == "w" else "540:-2", "30")  # s/ is the light cut, played first and on slow connections
