@@ -287,6 +287,10 @@ for _ in range(11000):
     i = rnd.choices((0, 1, 2), (5, 3, 3))[0]; plant(TREES[i], x, y, 0, rnd.uniform(6, 13) / HT[i], greens); count += 1
     if rnd.random() < .5: plant(rnd.choice(BUSH), x + rnd.uniform(-3, 3), y + rnd.uniform(-3, 3), 0, rnd.uniform(1, 2.2), greens)
 say("trees", count)
+bpy.context.view_layer.update(); near_way = lambda o, r_: any((q.x - o.matrix_world.translation.x) ** 2 + (q.y - o.matrix_world.translation.y) ** 2 < r_ * r_ and q.z < 16 for q in PATH if all((q - S_["at"]).length > 6 for S_ in STOPS))
+brush = [o for o in greens.objects if near_way(o, 8)] + [o for o in bpy.data.objects if o.name.startswith("plant") and max(o.dimensions) < 16 and near_way(o, 5)]  # taken out after planting, so every other tree stays where the tests showed it
+for o in brush: bpy.data.objects.remove(o)
+say("trees off the camera's way", len(brush))
 traffic = bpy.data.collections.new("traffic"); count = 0
 BEAMS = []
 def drive(x, y, t, which=None): o = bpy.data.objects.new("car", None); o.instance_type = "COLLECTION"; o.instance_collection = which or rnd.choice(CAR); o.location = (x, y, .08); o.rotation_euler = (0, 0, t); traffic.objects.link(o); BEAMS.append((x, y, t))
