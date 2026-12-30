@@ -100,7 +100,7 @@ def layer(x, z):
 ST, X0, X1, Z1 = .025, -9.9, 23.1, -7.7; nx, nz = round((X1 - X0) / ST), round(-Z1 / ST); v, f, ms = [], [], []
 for j in range(nz + 1):
     for i in range(nx + 1):
-        x, z = X0 + i * ST, -j * ST; q = layer(x, z); p = Vector((x, 0, z)); y = 0 if q == 0 else .035 * noise.noise(p * 2.3) + (.035 if q == 1 else .022) * noise.noise(p * (11 if q == 1 else 6)); v.append((x, max(-.05, y) + .012, z))
+        x, z = X0 + i * ST, -j * ST; q = layer(x, z); p = Vector((x, 0, z)); y = 0 if q == 0 else .035 * noise.noise(p * 2.3) + (.035 if q == 1 else .022) * noise.noise(p * (11 if q == 1 else 6)); v.append((x, max(-.05, y) + .012 if not any(t - .12 < x < t + LEN + .12 and BOT - .12 < z < AX + RAD + .12 for t in TX) else .012, z))
 for j in range(nz):
     for i in range(nx):
         x, z = X0 + (i + .5) * ST, -(j + .5) * ST
@@ -219,7 +219,7 @@ STREAM = rod("stream", (0, 0, 0), (0, 0, 1), .035, petrol)
 CARX, CARY = 4.7, 2.85; TAXI = model("estate_assets/taxi/taxi.glb", (CARX, CARY, .0), 180, 4.4); model("estate_assets/sedan/sedan.glb", (6.6, 7.1, 0), 180, 4.6)
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); hit, at_, nr, *_ = s.ray_cast(dg, Vector((CARX + 1.62, CARY - 1.4, .86)), Vector((0, 1, 0))); print("FILLER", hit, tuple(round(v, 2) for v in at_)); at_ = at_ if hit and at_.y < CARY else Vector((CARX + 1.62, CARY - .8, .86))
 port = lathe("port", [(0, -.01), (.05, -.01), (.05, .006), (.085, .006), (.085, 0)], dark, 40); port.location = at_; port.rotation_euler = (R(90), 0, 0); flap = round_box((-.004, -.16, -.08, .004, 0, .08), white, .003); flap.location = at_ + Vector((-.1, -.08, -.08)); GUN = nozzle(); GUN.location = at_ + Vector((.04, -.1, .03)); GUN.rotation_euler = (R(14), 0, R(216)); bpy.context.view_layer.update()
-px = PUMPS[2]; e_ = GUN.matrix_world @ Vector((0, .32, -.066)); b_ = (GUN.matrix_world.to_3x3() @ Vector((0, 1, -.35))).normalized(); PIPE = wire("pumphose", [(px - .45, 4.95, 1.85), (px - .3, 4.3, .9), (px - .15, 3.0, .12), (px - .3, 1.7, .1), tuple(e_ + b_ * .3 + Vector((0, 0, -.22))), tuple(e_ + b_ * .06), tuple(e_)], .017, rubber); CARKIT = group("carkit", [port, flap]); AT = at_
+px = PUMPS[2]; e_ = GUN.matrix_world @ Vector((0, .32, -.066)); b_ = (GUN.matrix_world.to_3x3() @ Vector((0, 1, -.35))).normalized(); PIPE = wire("pumphose", [(px - .45, 4.95, 1.85), (px - .3, 4.3, .9), (px - .15, 3.0, .3), (px - .3, 1.7, .3), tuple(e_ + b_ * .3 + Vector((0, 0, -.22))), tuple(e_ + b_ * .06), tuple(e_)], .017, rubber); CARKIT = group("carkit", [port, flap]); AT = at_
 
 # ---------- People. Each stands where the page's question lands: the tank, the truck, the money.
 def hand_to(who, target):
@@ -307,7 +307,7 @@ def set_frame(f):
     o = state(f); depth = height(o["v"]); ph = 2 * math.cos(2 * math.pi * r / LOOP) if not u else 2 + 6 * math.pi * u; fill("petrol", TX[0], depth, ph, .007 + .022 * o["stir"], petrol); fill("diesel", TX[1], height(16500), ph * 1.0 + 1, .006, diesel)
     for q, d in zip(skins, (depth, height(16500))): q.location.z = BOT + d
     WETB.scale.z = depth + .002; MARKB.location.z = depth; band.location.z = BOT + depth + .008; MISS.inputs[0].default_value = GOAL.inputs[0].default_value = o["gap"]; band.hide_render = goal.hide_render = o["gap"] <= 0; MISSE.inputs[1].default_value = mix(.95, .45, max(0, hour - 1.9)); GOAL.inputs[0].default_value = o["gap"]
-    TAG.inputs[0].default_value = o["tag"]; TAGE.inputs[1].default_value = 1.3
+    TAG.inputs[0].default_value = o["tag"]; TAGE.inputs[1].default_value = .5
     for q in tags: q.hide_render = o["tag"] <= 0
     FUELHOSE.data.bevel_factor_end = max(.001, o["hose"]); FUELHOSE.hide_render = o["hose"] <= 0; GUN.hide_render = PIPE.hide_render = o["gun"] <= 0; PIPE.data.bevel_factor_end = max(.001, o["gun"])
     for q in GUN.children: q.hide_render = o["gun"] <= .5
