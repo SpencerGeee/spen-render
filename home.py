@@ -206,7 +206,7 @@ i, j = cut(tro, "# ---------- Light. One place's", "# ---------- The camera."); 
 for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ('"qwantani_morning_puresky", 205', '"qwantani_morning_puresky", 325'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6"), ("(2.6, 66, -60, 3,", "(2.6, 71, -24, 4.4,"), ("(3, 84, -74, .5", "(3, 84, -34, .5")): assert old in lit_, old; lit_ = lit_.replace(old, new)
 exec(compile(lit_, "trotro.py", "exec"), globals()); bpy.context.view_layer.update()
 # What glows, by its material. Phone screens (a picture on the glow) and the beams keep their own light; all else follows the hour.
-OWNER = {m.node_tree: m.name.split(".")[0] for m in bpy.data.materials if m.node_tree}; EMIT = [(q, e, OWNER.get(q.id_data, "")) for q, e in EMIT if not q.node.inputs["Emission Color"].is_linked]; EMIT = [(q, e, .002 if k in ("can", "fascia", "num", "pn") else 1) for q, e, k in EMIT if not k.startswith("beam")]
+OWNER = {m.node_tree: m.name.split(".")[0] for m in bpy.data.materials if m.node_tree}; EMIT = [(q, e, OWNER.get(q.id_data, "")) for q, e in EMIT if not q.node.inputs["Emission Color"].is_linked]; EMIT = [(q, e, .002 if k in ("can", "fascia", "num", "pn", *(f"sw{n_}" for n_ in range(6))) else 1) for q, e, k in EMIT if not k.startswith("beam")]
 HOMES = {o.data.name: o.matrix_world.translation - HO for o in s.objects if o.type == "LIGHT"}; STAY = T["STN"] - HO
 def asleep(p): return .004 if (p - STAY).length < 26 or p.x > 14 and abs(p.y) < 40 else .05 if p.y > 10 and abs(p.x) < 8 else .3 if p.y > 7 and abs(p.x) < 8 else 1
 LAMPS = [(d, e, asleep(HOMES[d.name])) for d, e in LAMPS]; assert sum(k == .004 for *_, k in LAMPS) >= 4, "the station lamps were not found"; print("glow", len(EMIT), "lamps", len(LAMPS), "station", sum(k == .004 for *_, k in LAMPS))
@@ -226,7 +226,7 @@ animate(0); arm1 = HANDS[0][0]; hnd, head = bone(arm1, "Bip01 R Hand"), bone(arm
 def S_(at, aim, lens, stop, ev, hour, tall): v = tall if TALL else (at, aim, lens); return dict(at=Vector(v[0]), aim=Vector(v[1]), lens=v[2], stop=stop, ev=ev, hour=hour)
 P1 = head + Vector((-.42, -.36, .1)); P1t = head + Vector((-.5, -.36, .13))
 STOPS = [
-    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .95, .46, (L(-.7, -8.4, 3.0), L(1.2, 4, 2.7), 35)),               # morning: a house behind a wall
+    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .95, .46, (L(-1.0, -8.6, 3.0), L(.35, 4, 2.7), 35)),               # morning: a house behind a wall
     S_(P1, hnd + Vector((.3, .02, -.03)), 38, 4, .3, 1.15, (P1t, hnd + Vector((.25, .0, .0)), 34)),                   # the guest's code
     S_(L(4.9, 8.55, 5.35), L(-.95, 1.9, 3.1), 25, 6, -.1, 2.0, (L(4.3, 8.5, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
     S_(L(-6.35, 1.35, 2.6), L(1.6, 7.6, 2.45), 29, 6, .45, 2.62, (L(-6.1, 1.3, 2.55), L(-2.0, 4.9, 2.45), 31)),      # evening, and a camera that watches it
@@ -234,7 +234,7 @@ STOPS = [
     S_(L(9.35, 4.95, 1.62), L(7.62, 1.2, 1.3), 33, 4.5, 1.25, 4.0, (L(8.95, 5.0, 1.6), L(7.6, 1.3, 1.22), 45)),     # the torch
     S_(L(14.2, -6.2, 8.6), L(.6, 5.6, 1.5), 25, 12, .55, 5.72, (L(11.8, -6.4, 8.0), L(.9, 5.0, 1.9), 30))]           # and a quiet morning
 VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(10.4, 3.4, 4.6), L(12.8, -1.6, 7.3)]]
-LIFT = {1: (20, 30), 5: (12, 26)}  # degrees the view rises to the skyline halfway, so people change places out of sight
+LIFT = {1: (20, 44), 3: (16, 34), 5: (12, 26)}  # degrees the view rises to the skyline halfway, so people change places out of sight
 def turning(va, vb, x, lift):
     """Heading and tilt turn on their own, so the view never tips over or spins. x is the time through the move; the turn runs at an even pace with soft ends."""
     e = .25; v = 1 / (1 - e); g = v * x * x / (2 * e) if x < e else v * (x - e / 2) if x < 1 - e else 1 - v * (1 - x) ** 2 / (2 * e)
@@ -269,13 +269,19 @@ def swaps():
     for o in {o for c in CAST.values() for o in c}:
         cs = [q.matrix_world @ Vector(c) for q in (m.evaluated_get(dg) for m in (o, *o.children_recursive) if m.type == "MESH") for c in q.bound_box]
         if cs: lo, hi = [min(c[k] for c in cs) for k in range(3)], [max(c[k] for c in cs) for k in range(3)]; pts[o] = [Vector((mix(lo[0], hi[0], x), mix(lo[1], hi[1], y), mix(lo[2], hi[2], z))) for x in (0, .5, 1) for y in (0, .5, 1) for z in (.02, .25, .5, .75, 1)]
+    for arm, slab in HANDS: pts[slab] = pts[next(o for o in pts if arm in o.children_recursive)]
+    pts[TORCH] = pts[g5]
     def seen(f, ps):
         at, aim, lens, *_ = shot(f); w_ = (aim - at).normalized(); rt = w_.cross(Vector((0, 0, 1))).normalized(); up = rt.cross(w_); k = lens / 36; sx, sy = (0, -.09) if TALL else (-.14, 0)
         for p in ps:
             v = p - at; z = v.dot(w_)
             if z < .05 or abs(v.dot(rt) / z * k - sx) > .53 or abs(v.dot(up) / z * k - sy) > .5 * high / wide + .03: continue
-            hit, w2, _, _, o, _ = s.ray_cast(dg, at, v.normalized(), distance=v.length)
-            if not hit or o.name in extras or (w2 - at).length > v.length - .15: return True
+            go = at
+            for _ in range(12):  # past the people and cars themselves, which are not all there
+                hit, w2, _, _, o, _ = s.ray_cast(dg, go, v.normalized(), distance=(p - go).length)
+                if not hit or (w2 - at).length > v.length - .15: return True
+                if o.name not in extras: break
+                go = w2 + v.normalized() * .02
         return False
     out = []
     for i in range(N - 1):
@@ -283,9 +289,7 @@ def swaps():
         for o in {*CAST[i]} ^ {*CAST[i + 1]}:
             if o not in pts: row[o] = MOVE // 2 + 1; continue
             look_ = [seen(i * (LOOP + MOVE) + LOOP + r, pts[o]) for r in range(MOVE)]; gone = [r for r, v in enumerate(look_) if not v]; leaves = o in CAST[i]
-            row[o] = (gone[0] if leaves else gone[-1] + 1) if gone else MOVE // 2 + 1; print("SWAP", i, "out" if leaves else "in", o.name, row[o], "" if gone else "IN VIEW ALL THE WAY", "".join("#" if v else "." for v in look_), [round(v, 1) for v in o.location - HO], flush=True)
-            if i == 3 and leaves:
-                for dy in (.5, 1, 1.5): print("   moved in", dy, "".join("#" if seen(i * (LOOP + MOVE) + LOOP + r, [p + Vector((0, dy, 0)) for p in pts[o]]) else "." for r in range(MOVE)))
+            row[o] = (gone[0] if leaves else gone[-1] + 1) if gone else 20 if i == 4 else MOVE // 2 + 1; print("SWAP", i, "out" if leaves else "in", o.name, row[o], "" if gone else "IN VIEW ALL THE WAY", "".join("#" if v else "." for v in look_), [round(v, 1) for v in o.location - HO], flush=True)
         out.append(row)
     start = [seen(LOOP + r, [L(at.x + dx, at.y + dy, z) for at in (ROAD[0],) for dx in (-2.3, 0, 2.3) for dy in (-.9, .9) for z in (.2, 1.4)]) for r in range(2)]; print("CAR STARTS", "IN VIEW" if any(start) else "out of view"); return out
 def set_frame(f):
@@ -315,7 +319,7 @@ def set_frame(f):
         s.frame_set(1)
     else: drive(1)
     step = lambda x, lo, hi: ease((x - lo) / (hi - lo)); seen = step(u, .84, 1) if i == 3 else 1 - step(u, .06, .2) if i == 4 else 0
-    hide(tag, seen <= 0); rest = .22 * (step(u, .5, .85) if i == 4 else 1 - step(u, .1, .5) if i == 5 else 0); flood.hide_render = seen + rest <= 0; flood.data.energy = 1500 * max(seen, rest); mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
+    hide(tag, seen <= 0); rest = .15 * (step(u, .5, .85) if i == 4 else 1 - step(u, .1, .5) if i == 5 else 0); flood.hide_render = seen + rest <= 0; flood.data.energy = 1500 * max(seen, rest); mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
     animate((1 - math.cos(2 * math.pi * r / LOOP)) * 18 if not u else 0)
     for arm, slab in HANDS: h_, e_ = bone(arm, "Bip01 R Hand"), bone(arm, "Bip01 Head"); up = (e_ - h_).normalized(); slab.location = h_ + up * .03 - Vector((0, 0, .02)); slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
     h_ = bone(TORCHARM, "Bip01 R Hand"); d_ = (FIND - h_).normalized(); TORCH.location = h_ - d_ * .1; TORCH.rotation_euler = d_.to_track_quat("Z", "Y").to_euler(); glowing.location = h_ + d_ * .17; glowing.rotation_euler = d_.to_track_quat("-Z", "Y").to_euler()
