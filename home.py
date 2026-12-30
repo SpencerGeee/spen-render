@@ -18,7 +18,7 @@ def quad(name, pts, m, uv=((0, 0), (1, 0), (1, 1), (0, 1))):
 def house():
     global HO, B, plaster, orange, brown, steel, paver, lawn, timber, white, dark, L, ROOMS
     B, HO = T["B"], T["GATE"] + Vector((0, 4, 0)); white, dark = T["white"], T["dark"]; L = lambda x, y, z=0: HO + Vector((x, y, z))
-    plaster = pbr("white_plaster_02", .5, "2k", (1, .96, .88), None, .5); band = skin(pbr("white_plaster_rough_01", .5, "2k"), (.42, .12, .05)); paver = pbr("concrete_pavers_02", .38, "2k", (1, .86, .74)); lawn = pbr("sparse_grass", .3, "2k", (.5, .85, .32)); timber = pbr("wood_floor_deck", .6, "2k", (1, .62, .4)); floor_ = pbr("terrazzo_tiles", .5, "2k", (1, .96, .9))
+    plaster = skin(pbr("white_plaster_02", .5, "2k", None, None, .45), (.8, .7, .55)); band = skin(pbr("white_plaster_rough_01", .5, "2k"), (.36, .07, .022)); paver = pbr("concrete_pavers_02", .38, "2k", (1, .86, .74)); lawn = pbr("sparse_grass", .3, "2k", (.95, 1.5, .5)); timber = pbr("wood_floor_deck", .6, "2k", (1, .62, .4)); floor_ = pbr("terrazzo_tiles", .5, "2k", (1, .96, .9))
     orange = mat("gatepaint", NIGHT, .34, 0, Coat_Weight=.4); brown = mat("cocoa", COCOA, .4); steel = mat("steel", (.32, .33, .35), .32, .9); glass = mat("pane", (.92, .96, .96), .02, 0, Transmission_Weight=1, IOR=1.1); inner = mat("inner", (.62, .4, .24), .8); cloth_ = mat("curtain", (.8, .74, .62), .9)
     b = lambda *v: B(HO, *v)
     # Ground: a paved drive, lawns either side, a dropped kerb to the road.
@@ -134,7 +134,7 @@ INK = (46, 18, 11)
 PASS = screen("beampass", [(60, 46, "Guest code", "white"), (230, 104, "4821", INK), (330, 40, "Ama Owusu", INK), (385, 32, "GR 2207-24", INK), (500, 58, "Allow in", "tick")]); ASK = screen("beamask", [(60, 46, "At the gate", "white"), (220, 50, "Delivery", INK), (290, 34, "for house 24", INK), (400, 60, "Allow", "tick"), (600, 46, "Refuse", INK)])
 who(0, "guard", 1.7, -1.5, -24, "idle", 30, color=DAY)
 g1 = who(1, "guard", -2.0, -3.0, 90, "phone", 120, color=DAY); phone(g1, PASS, 1.25)
-owner = who(2, "attendant", 2.7, 7.25, -17, "phone", 110, 3.52, color=(.7, .5, .3)); phone(owner, ASK, 1.2); who(2, "guard", .2, -1.6, -80, "idle", 60, color=DAY); who(2, "buyer", -1.3, -1.8, 84, "talk", 40)
+owner = who(2, "attendant", 2.7, 7.3, 38, "phone", 110, 3.52, color=(.75, .66, .5)); phone(owner, ASK, 1.2); who(2, "guard", .5, -4.5, -84, "idle", 60, color=DAY); who(2, "buyer", -.9, -4.4, 86, "talk", 40)
 who(3, "keeper", -.9, 6.0, -70, "idle", 20); who(3, "buyer", -2.2, 5.6, 62, "talk", 60); who(3, "guard", 2.0, 1.2, 175, "idle", 80, color=DAY)
 STRAY = Vector((6.4, 1.6, .05)); figure = who(4, "attendant", STRAY.x, STRAY.y, -118, "walk", 9, speed=.12, color=(.012, .012, .014))
 g5 = who(5, "guard", 7.25, 2.7, 12, "phone", 200, color=DAY); who(6, "guard", 1.7, -1.5, -24, "idle", 30, color=DAY); who(6, "keeper", -.9, 5.6, -10, "idle", 20)
@@ -153,13 +153,13 @@ def bike(at, turn):
     lens = lathe("lens", [(0, 0), (.07, 0), (0, .02)], mat("headlamp", (.8, .85, .9), .05, .2), 32); lens.rotation_euler = (R(90), 0, 0); lens.location = (0, -.565, .93); parts.append(lens)
     for o in parts: o.parent = e
     e.location = at; e.rotation_euler = (0, R(7), R(turn)); return e
-cast(2, bike(L(-3.0, -2.7, .05), 58)); card = asset("cardboard_box_01"); cast(2, put(card, L(-1.9, -1.35, .05), 25, 1.0))
+cast(2, bike(L(-2.3, -4.6, .05), 40)); card = asset("cardboard_box_01"); cast(2, put(card, L(-.75, -3.75, .05), 25, 1.0))
 
 # 02:00. A light comes on over the lawn, and the camera has already drawn a box round what moved.
 def beam(n_, at, aim, power, angle, color, soft=.05):
     d = bpy.data.lights.new("beam", "SPOT"); d.energy = power; d.color = color; d.spot_size = R(angle); d.spot_blend = .5; d.shadow_soft_size = soft; o = bpy.data.objects.new("beam", d); s.collection.objects.link(o); look(o, at, aim); return cast(n_, o)
-beam(4, L(11.9, 6.8, 4.2), L(6.0, 1.4, .3), 1500, 62, (.8, .9, 1))
-EYE4 = L(-11.4, 8.2, 5.4); mark = mat("beammark", (0, 0, 0), .5, 0, Emission_Color=(*NIGHT, 1), Emission_Strength=3.2); tag = bpy.data.objects.new("mark", None); s.collection.objects.link(tag); w_, h_, t_ = .72, 1.12, .035
+beam(4, L(11.9, 6.8, 4.2), L(6.0, 1.4, .3), 5200, 56, (.8, .9, 1))
+EYE4 = L(-9.4, 5.7, 5.5); mark = mat("beammark", (0, 0, 0), .5, 0, Emission_Color=(*NIGHT, 1), Emission_Strength=3.2); tag = bpy.data.objects.new("mark", None); s.collection.objects.link(tag); w_, h_, t_ = .72, 1.12, .035
 for x in (-1, 1):
     for z in (-1, 1):
         for v in ((min(x * w_, x * (w_ - .34)), 0, z * h_ - t_ / 2, max(x * w_, x * (w_ - .34)), .01, z * h_ + t_ / 2), (x * w_ - t_ / 2, 0, min(z * h_, z * (h_ - .34)), x * w_ + t_ / 2, .01, max(z * h_, z * (h_ - .34)))): box(*v, mark).parent = tag
@@ -175,31 +175,34 @@ plate = lathe("plate", [(0, 0), (.17, 0), (.17, .012), (0, .012)], orange, 64); 
 for i in range(10):
     for j in range(10):
         if qr.random() < .5: B(HO, 7.63 + i * cell, .238, 1.41 + j * cell, 7.63 + (i + 1) * cell, .2395, 1.41 + (j + 1) * cell, dark)
-TORCH = lathe("torch", [(0, 0), (.017, 0), (.017, .13), (.027, .16), (.027, .185), (0, .185)], dark, 32); cast(5, TORCH); FIND = L(8.2, .4, 1.25); glowing = beam(5, L(7.3, 2.2, 1.3), FIND, 420, 34, (1, .93, .8), .02); TORCHARM = next(q for q in g5.children_recursive if q.type == "ARMATURE")
+TORCH = lathe("torch", [(0, 0), (.017, 0), (.017, .13), (.027, .16), (.027, .185), (0, .185)], dark, 32); cast(5, TORCH); FIND = L(8.2, .4, 1.25); glowing = beam(5, L(7.3, 2.2, 1.3), FIND, 520, 30, (1, .93, .8), .02); TORCHARM = next(q for q in g5.children_recursive if q.type == "ARMATURE")
 
 # ---------- Light. trotro.py's skies and sun by the hour, with the morning sun moved to the front of the house. 0 dawn, 1 morning, 2 noon, 3 dusk, 4 night, 5 dawn again.
 i, j = cut(tro, "# ---------- Light. One place's", "# ---------- The camera."); lit_ = tro[i:j]
-for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6")): assert old in lit_, old; lit_ = lit_.replace(old, new)
+for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6"), ("(2.6, 66, -60, 3,", "(2.6, 71, -24, 4.4,"), ("(3, 84, -74, .5", "(3, 84, -34, .5")): assert old in lit_, old; lit_ = lit_.replace(old, new)
 exec(compile(lit_, "trotro.py", "exec"), globals()); EMIT = [q for q in EMIT if not q[0].node.id_data.name.startswith("Shader")]; keepers = {id(m.node_tree) for m in bpy.data.materials if m.name.startswith("beam")}; EMIT = [(q, e) for q, e in EMIT if id(q.id_data) not in keepers and not any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.startswith("beam"))]
 s.cycles.diffuse_bounces = 3; sun.data.angle = R(.9)
 
 # ---------- The camera: at, aim, lens, f-stop, exposure, hour; tall screens get their own framing.
 def animate(sway):
     for x, start, speed in PEOPLE: n_ = x.action_frame_end - x.action_frame_start; x.strip_time = x.action_frame_start + min(n_, start + sway * speed)
-    bpy.context.view_layer.update()
-def bone(arm, name): return arm.matrix_world @ arm.pose.bones[name].tail
+    s.frame_set(1); bpy.context.view_layer.update()
+def bone(arm, name):
+    """The palm or the middle of the head, from the joints: how far a bone's tip reaches differs from one rig to the next."""
+    j_ = lambda n_: arm.matrix_world @ arm.pose.bones[n_].head
+    return j_(name).lerp(j_("Bip01 R Finger2"), .75) if name.endswith("Hand") else j_(name) + Vector((0, 0, .09))
 animate(0); arm1 = HANDS[0][0]; hnd, head = bone(arm1, "Bip01 R Hand"), bone(arm1, "Bip01 Head"); print("HAND", [round(v, 2) for v in hnd - HO], "HEAD", [round(v, 2) for v in head - HO])
 def S_(at, aim, lens, stop, ev, hour, tall): v = tall if TALL else (at, aim, lens); return dict(at=Vector(v[0]), aim=Vector(v[1]), lens=v[2], stop=stop, ev=ev, hour=hour)
 P1 = head + Vector((-.42, -.36, .1)); P1t = head + Vector((-.62, -.3, .16))
 STOPS = [
-    S_(L(-7.6, -13.6, 1.75), L(.6, 2, 2.9), 27, 11, .5, .82, (L(-3.4, -14.2, 1.7), L(.9, 0, 3.1), 25)),            # morning: a house behind a wall
-    S_(P1, hnd + Vector((.3, .02, .03)), 38, 4, .3, 1.15, (P1t, hnd + Vector((.25, .0, .0)), 32)),                   # the guest's code
-    S_(L(4.9, 8.55, 5.2), L(.3, 2.6, 3.0), 25, 6, .2, 2.0, (L(4.6, 8.7, 5.3), L(.9, 3.0, 3.6), 22)),                  # the owner lets a delivery in
-    S_(L(-6.35, 1.35, 2.6), L(1.6, 7.6, 2.45), 29, 6, .55, 2.66, (L(-6.1, 1.3, 2.55), L(-2.2, 4.6, 2.6), 25)),       # evening, and a camera that watches it
-    S_(EYE4, L(4.6, 1.8, 1.3), 34, 12, 1.5, 4.0, (EYE4 + Vector((2.5, -.6, 0)), L(6.0, 1.6, 1.3), 34)),              # 02:00, movement
-    S_(L(8.7, 5.3, 1.62), L(7.85, 1.3, 1.3), 32, 4.5, 1.1, 4.0, (L(8.6, 5.9, 1.62), L(7.75, 1.4, 1.25), 27)),        # the torch
-    S_(L(-13.5, -16.5, 10.5), L(.8, 5, 1.6), 30, 12, .55, 5.85, (L(-8.0, -18.0, 11.5), L(.6, 4, 2.2), 26))]         # and a quiet morning
-VIA = [[L(-5, -8, 2.0)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.2, 3.4, 4.2)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(8.0, 3.4, 5.0), L(2.0, -4, 9.0)]]
+    S_(L(-4.7, -13.0, 1.7), L(.9, 2, 2.75), 28, 11, .4, .82, (L(-.6, -11.6, 1.65), L(1.0, 0, 2.7), 27)),             # morning: a house behind a wall
+    S_(P1, hnd + Vector((.3, .02, .03)), 38, 4, .3, 1.15, (P1t, hnd + Vector((.25, .0, .0)), 34)),                   # the guest's code
+    S_(L(4.9, 8.55, 5.35), L(.3, 1.6, 3.0), 26, 6, .1, 2.0, (L(4.3, 8.7, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
+    S_(L(-6.35, 1.35, 2.6), L(1.6, 7.6, 2.45), 29, 6, .45, 2.62, (L(-6.1, 1.3, 2.55), L(-2.0, 4.9, 2.45), 31)),      # evening, and a camera that watches it
+    S_(EYE4, L(4.8, 1.8, 1.2), 36, 12, 1.5, 4.0, (EYE4 + Vector((2.2, -.4, .2)), L(6.2, 1.7, 1.2), 52)),             # 02:00, movement
+    S_(L(8.7, 5.3, 1.62), L(7.85, 1.3, 1.3), 33, 4.5, 1.0, 4.0, (L(8.3, 5.5, 1.6), L(7.75, 1.4, 1.35), 36)),         # the torch
+    S_(L(-6.0, -17.5, 10.0), L(.7, 5, 1.7), 30, 12, .45, 5.85, (L(-2.5, -17.0, 10.5), L(.9, 4, 2.0), 30))]           # and a quiet morning
+VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(8.0, 3.4, 5.0), L(2.0, -4, 9.0)]]
 def shot(f):
     i, u, r = where(f); A = STOPS[i]
     if not u:
@@ -217,7 +220,7 @@ def set_frame(f):
             last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
         s.frame_set(1)
     s.view_settings.exposure = ev; j = min(5, int(hour)); t = hour - j; share = [0.0] * 5; share[j % 5] += 1 - t; share[(j + 1) % 5] += t
-    for (b, k), v in zip(BG, share): b.inputs[1].default_value = k * v
+    for (b, k), v in zip(BG, share): b.inputs[1].default_value = k * v * (.42 if b is BG[4][0] else 1)
     h = hour if hour <= 4 else max(0, hour - 5); el, az, power, col = by_hour(h); sun.rotation_euler = (R(el), 0, R(az)); sun.data.energy = power; sun.data.color = col
     night = max(0, min(1, max(1 - h / .75, (h - 2.45) / .5))); thick, tone = HAZE(h); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick; T["em"].inputs["Color"].default_value = (*tone, 1)
     for d, e in LAMPS: d.energy = e * night
@@ -227,7 +230,7 @@ def set_frame(f):
         for o in things: hide(o)
     for o in CAST[now]: hide(o, False)
     animate((1 - math.cos(2 * math.pi * r / LOOP)) * 18 if not u else 0)
-    for arm, slab in HANDS: h_, e_ = bone(arm, "Bip01 R Hand"), bone(arm, "Bip01 Head"); up = (e_ - h_).normalized(); slab.location = h_ + up * .035 - Vector((0, 0, .06)); slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
+    for arm, slab in HANDS: h_, e_ = bone(arm, "Bip01 R Hand"), bone(arm, "Bip01 Head"); up = (e_ - h_).normalized(); slab.location = h_ + up * .03 - Vector((0, 0, .045)); slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
     h_ = bone(TORCHARM, "Bip01 R Hand"); d_ = (FIND - h_).normalized(); TORCH.location = h_ - d_ * .05; TORCH.rotation_euler = d_.to_track_quat("Z", "Y").to_euler(); glowing.location = h_ + d_ * .16; glowing.rotation_euler = d_.to_track_quat("-Z", "Y").to_euler()
 def clear_way():
     dg = bpy.context.evaluated_depsgraph_get(); n_ = 0
