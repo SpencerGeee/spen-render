@@ -62,7 +62,7 @@ def fluid(name, color, density):
     """Clear dyed fuel. Lamps and bounced light pass its skin, so the tank behind is lit without caustics."""
     m = mat(name, (1, 1, 1), .02, 0, Transmission_Weight=1.0, IOR=1.12); n, l = m.node_tree.nodes, m.node_tree.links; v = n.new("ShaderNodeVolumeAbsorption"); v.inputs[0].default_value = (*color, 1); v.inputs[1].default_value = density; l.new(v.outputs[0], n["Material Output"].inputs["Volume"])
     lp, mx, t, x = n.new("ShaderNodeLightPath"), n.new("ShaderNodeMath"), n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeMixShader"); mx.operation = "MAXIMUM"; l.new(lp.outputs["Is Shadow Ray"], mx.inputs[0]); l.new(lp.outputs["Is Diffuse Ray"], mx.inputs[1]); l.new(mx.outputs[0], x.inputs[0]); l.new(n["Principled BSDF"].outputs[0], x.inputs[1]); l.new(t.outputs[0], x.inputs[2]); l.new(x.outputs[0], n["Material Output"].inputs["Surface"]); return m
-petrol, diesel = fluid("petrol", (.98, .03, .2), 1.9), fluid("diesel", (1, .55, .02), 1.8)
+petrol, diesel = fluid("petrol", (1, .2, .66), 1.9), fluid("diesel", (1, .84, .1), 1.9)
 NX, NY = 72, 14; FUEL = {}
 def fill(key, x0, depth, phase, amp, m):
     if key in FUEL: bpy.data.meshes.remove(FUEL[key].data)
@@ -86,6 +86,7 @@ miss_m, MISS, MISSE = stripes("missing", (.9, .01, .12), 5.5)
 band = box(.02, -.006, 0, LEN - .02, .0, GAP, miss_m, "band"); goal_m, GOAL, _ = stripes("goal", (1, .93, .9), 1); goal = box(-.12, -.02, GAP - .012, LEN + .12, -.004, GAP + .012, goal_m, "goal"); goal.parent = band; goal.location = (0, -.009, GAP - .012)
 
 tag_m, TAG, TAGE = stripes("tag", (.9, .01, .12), 7); tags = []
+skins = [box(x + .004, -.004, -.008, x + LEN - .004, .003, .006, lit("skin" + str(i), q, 1.0), "skin") for i, (x, q) in enumerate(zip(TX, ((1, .03, .3), (1, .5, .02))))]
 # ---------- The cut ground: slab, stone bed, gravel round the tanks, red laterite.
 STICK, FILL = 2.4, 5.0
 def layer(x, z):
@@ -96,7 +97,7 @@ def layer(x, z):
         dx, dz = max(t - .42 - x, x - t - LEN - .42, 0), max(BOT - .38 - z, z - AX - RAD - .6, 0)
         if dx * dx + dz * dz < .02 + w_ * .1: return 1
     return 2 if z > -4.7 + w_ * 5 else 3
-ST, X0, X1, Z1 = .055, -9.9, 23.1, -7.7; nx, nz = round((X1 - X0) / ST), round(-Z1 / ST); v, f, ms = [], [], []
+ST, X0, X1, Z1 = .025, -9.9, 23.1, -7.7; nx, nz = round((X1 - X0) / ST), round(-Z1 / ST); v, f, ms = [], [], []
 for j in range(nz + 1):
     for i in range(nx + 1):
         x, z = X0 + i * ST, -j * ST; q = layer(x, z); p = Vector((x, 0, z)); y = 0 if q == 0 else .035 * noise.noise(p * 2.3) + (.035 if q == 1 else .022) * noise.noise(p * (11 if q == 1 else 6)); v.append((x, max(-.05, y) + .012, z))
@@ -157,9 +158,9 @@ for x in (-.9, .84):
     for y in (-.38, .3): box(DX + x, DY + y, 0, DX + x + .06, DY + y + .06, DZ - .05, wood)
 # 32 bundles of a thousand and eight single hundreds: 32,800. Two hundreds are missing from the row of ten.
 from PIL import Image, ImageDraw, ImageFont
-CACHE.mkdir(exist_ok=True); im = Image.new("RGB", (600, 300), (206, 150, 188)); d = ImageDraw.Draw(im)
-for k in range(0, 600, 12): d.line([(k, 0), (600 - k, 300)], fill=(194, 132, 176), width=2)
-d.rectangle((14, 14, 585, 285), outline=(96, 30, 92), width=8); d.ellipse((215, 65, 385, 235), fill=(232, 190, 214), outline=(96, 30, 92), width=7); font = ImageFont.load_default(size=88)
+CACHE.mkdir(exist_ok=True); im = Image.new("RGB", (600, 300), (176, 104, 154)); d = ImageDraw.Draw(im)
+for k in range(0, 600, 12): d.line([(k, 0), (600 - k, 300)], fill=(160, 86, 138), width=2)
+d.rectangle((14, 14, 585, 285), outline=(96, 30, 92), width=8); d.ellipse((215, 65, 385, 235), fill=(214, 160, 194), outline=(96, 30, 92), width=7); font = ImageFont.load_default(size=88)
 for x, y in ((40, 26), (410, 180)): d.text((x, y), "100", fill=(82, 20, 80), font=font)
 im.save(CACHE / "note.png"); note_m = mat("note", (.8, .6, .75), .75); tx = note_m.node_tree.nodes.new("ShaderNodeTexImage"); tx.image = bpy.data.images.load(str(CACHE / "note.png")); note_m.node_tree.links.new(tx.outputs[0], note_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"]); side_m = paint("paperedge", (.74, .62, .7), .9); tape = paint("tape", (.93, .9, .84), .6)
 def notes(x, y, z, h, turn, long=.15):
@@ -223,15 +224,15 @@ px = PUMPS[2]; e_ = GUN.matrix_world @ Vector((0, .32, -.066)); b_ = (GUN.matrix
 # ---------- People. Each stands where the page's question lands: the tank, the truck, the money.
 def hand_to(who, target):
     """Slide a person along the ground until the right hand is at the stick."""
-    s.frame_set(2); pose(0); s.frame_set(1); arm = next(o for o in who.children_recursive if o.type == "ARMATURE").evaluated_get(bpy.context.evaluated_depsgraph_get()); p = arm.matrix_world @ arm.pose.bones["Bip01 R Hand"].tail; print("HAND", [round(v, 2) for v in p]); ok = .7 < p.z < 1.7 and (p - who.location).to_2d().length < .9; who.location = who.location + Vector((target[0] - p.x, target[1] - p.y, 0)) if ok else Vector((target[0] + .05, .42, 0)); return p.z if ok else 1.25
+    s.frame_set(2); pose(0); s.frame_set(1); arm = next(o for o in who.children_recursive if o.type == "ARMATURE").evaluated_get(bpy.context.evaluated_depsgraph_get()); p = arm.matrix_world @ arm.pose.bones["Bip01 R Hand"].tail; print("HAND", [round(v, 2) for v in p]); ok = .7 < p.z < 1.7 and (p - who.location).to_2d().length < .9; who.location = who.location + Vector((target[0] - p.x, target[1] - p.y, 0)) if ok else Vector((target[0] + .17, .37, 0)); return p.z if ok else 1.25
 def pose(k):
     for x, start, speed in PEOPLE: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + k * 20)
-dipper = person("attendant", (STICK, .9, 0), 22, "phone", 60); driver = person("buyer", (6.5, .85, 0), -50, "idle", 10); count = person("keeper", (DX + .45, DY + .85, 0), 4, "note", 20); s.frame_set(1); pose(0); HANDZ = hand_to(dipper, (STICK, -.01));
+dipper = person("attendant", (STICK, .9, 0), 22, "phone", 60); driver = person("buyer", (7.9, .85, 0), -40, "idle", 10); count = person("keeper", (DX + .45, DY + .85, 0), 4, "note", 20); s.frame_set(1); pose(0); HANDZ = hand_to(dipper, (STICK, -.01));
 # The dip stick: a mark every ten centimetres, darker and pink where the fuel wets it.
 SL = HANDZ + .35 - BOT; dry = pbr("weathered_planks", 2.2, "1k", (2.0, 1.6, 1.15)); wet = paint("wet", (.3, .005, .05), .1, Coat_Weight=1); sticks = [box(-.03, -.016, 0, .03, .016, SL, dry, "stick")] + [box(-.0305, -.017, z / 10, .0305 if z % 5 == 0 else .004, -.0155, z / 10 + (.012 if z % 5 == 0 else .006), dark, "tick") for z in range(1, int(SL * 10))]
 WETB = box(-.0312, -.0168, 0, .0312, .0172, 1, wet, "wet"); MARKB = box(-.05, -.03, -.011, .05, .024, .011, lit("wetline", (1, .1, .32), 1.6), "mark"); DIP = group("dip", sticks + [WETB, MARKB], (STICK, .02, BOT + .01))
 
-for q, z in ((dipper, 2.12), (driver, 2.12), (count, 2.05)): o = round_box((-.24, -.03, 0, .24, .03, .13), tag_m, .02, "tag"); o.location = q.location + Vector((0, 0, z)); tags.append(o)
+for q, z in ((dipper, 2.12), (driver, 2.12), (count, 2.05)): o = mesh("tag", [(x, y, z_) for y in (-.03, .03) for x, z_ in ((-.3, .1), (-.07, .1), (0, 0), (.07, .1), (.3, .1), (.3, .3), (-.3, .3))], [tuple(range(7)), tuple(range(7, 14))[::-1]] + [(i, (i + 1) % 7, 7 + (i + 1) % 7, 7 + i) for i in range(7)], tag_m, 0); o.location = q.location + Vector((0, 0, z)); tags.append(o)
 lamp((DX + .1, DY - .1, 2.9), (DX + .2, DY - .1, DZ), .5, 26, (1, .82, .6))
 # ---------- Light: one place's real skies, morning to night. The sun comes from the camera's side, so it reaches into the cut.
 SKIES = [("qwantani_morning_puresky", 321, .85), ("qwantani_noon_puresky", 270, .9), ("qwantani_dusk_1_puresky", 139, .55), ("qwantani_dusk_2_puresky", 139, .16)]
@@ -247,7 +248,7 @@ def by_hour(h):
     for p, q in zip(SUN, SUN[1:]):
         if h <= q[0]: t = (h - p[0]) / (q[0] - p[0]); return [mix(x, y, t) for x, y in zip(p[1:], q[1:])]
     return SUN[-1][1:]
-EMIT = [(m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"], d, e) for n_, d, e in (("can", .25, 1), ("win", .15, 1), ("fascia", .55, 1), ("name", .5, 1), ("pn", .5, 1), ("head", .3, 3)) for m in bpy.data.materials if m.name.split(".")[0] == n_]; EMIT = [(q, q.default_value * d, q.default_value * e) for q, d, e in EMIT]
+EMIT = [(m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"], d, e) for n_, d, e in (("can", .25, 1), ("win", .15, 3.2), ("fascia", .55, 1), ("name", .5, 1), ("pn", .5, 1), ("head", .3, 3)) for m in bpy.data.materials if m.name.split(".")[0] == n_]; EMIT = [(q, q.default_value * d, q.default_value * e) for q, d, e in EMIT]
 
 # ---------- The camera. at, aim, lens, f-stop, exposure, hour; tall screens get their own framing.
 P3 = Vector
@@ -256,9 +257,9 @@ STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall"), q)) for q
     ((.9, -6.3, .7), (2.45, 0, -.4), 28, 9, .1, .25, ((1.7, -6.6, .7), (2.7, 0, -.35), 28)),                      # the morning dip
     ((-1.2, -10.6, .7), (3.0, 0, -.1), 29, 22, .0, .8, ((2.2, -12.4, .8), (3.4, 0, 0), 28)),                      # the truck
     ((CARX + .75, .02, 1.5), (CARX + 1.72, 2.0, .98), 27, 4, .2, 1.15, ((CARX + .95, -.35, 1.55), (CARX + 1.8, 2.0, 1.0), 27)),  # the nozzle
-    ((DX + .05, DY - 1.12, 1.62), (DX + .32, DY - .08, DZ), 33, 4.5, .75, 1.95, ((DX + .3, DY - 1.35, 1.95), (DX + .33, DY - .06, DZ), 30)),  # the money
+    ((DX + .05, DY - 1.12, 1.62), (DX + .32, DY - .08, DZ), 33, 4.5, .4, 1.95, ((DX + .3, DY - 1.35, 1.95), (DX + .33, DY - .06, DZ), 30)),  # the money
     ((.7, -3.9, -1.3), (2.35, 0, -1.9), 29, 9, .3, 2.0, ((1.6, -4.6, -1.25), (2.6, 0, -1.85), 29)),               # the tank, short
-    ((-5.4, -16.5, 3.0), (3.4, 0, .6), 30, 22, .95, 2.85, ((.2, -17.5, 2.8), (3.2, 0, .7), 28)))]                 # evening: three gaps
+    ((-5.4, -16.5, 3.0), (3.4, 0, .6), 30, 22, .95, 2.93, ((.2, -17.5, 2.8), (3.2, 0, .7), 28)))]                 # evening: three gaps
 for q in STOPS:
     if TALL: q["at"], q["aim"], q["lens"] = q["tall"]
     q["at"], q["aim"] = P3(q["at"]), P3(q["aim"])
@@ -281,13 +282,13 @@ def part(u, p, q): return flow((u - p) / (q - p))
 
 def state(f):
     """The day's facts at a frame: litres in the petrol tank, where the vehicles are, how much of each gap shows."""
-    i, u, r = where(f); rest = (1 - math.cos(2 * math.pi * r / LOOP)) / 2 if not u else 0; o = dict(v=(12000, 12000, 21950, 19750, 19750, 19690, 19690)[i], truck=(60, 60, TKX, -60, -60, 60, TKX)[i], taxi=(CARX, -60, 60, CARX, CARX, -60, -60)[i], gap=(0, 0, 1, 0, 0, 1, 1)[i], hose=(0, 0, 1, 0, 0, 0, 1)[i], gun=(1, 0, 0, 1, 1, 0, 0)[i], tag=(0, 0, 0, 0, 0, 0, 1)[i], lift=(0, .62, 0, 0, 0, 0, 0)[i] * rest, stream=0, rest=rest, stir=0)
+    i, u, r = where(f); rest = (1 - math.cos(2 * math.pi * r / LOOP)) / 2 if not u else 0; o = dict(v=(12000, 12000, 21950, 19750, 19750, 19690, 19690)[i], truck=(60, 60, TKX, -60, -60, 60, 9.0)[i], taxi=(CARX, -60, 60, CARX, CARX, -60, -60)[i], gap=(0, 0, 1, 0, 0, 1, 1)[i], hose=(0, 0, 1, 0, 0, 0, 0)[i], gun=(1, 0, 0, 1, 1, 0, 0)[i], tag=(0, 0, 0, 0, 0, 0, 1)[i], lift=(0, .62, 0, 0, 0, 0, 0)[i] * rest, stream=0, rest=rest, stir=0)
     if u:
         if i == 0: o.update(taxi=mix(CARX, -60, part(u, .08, .9)), gun=1 - part(u, 0, .08))
         if i == 1: o.update(v=mix(12000, 21950, part(u, .4, .97)), truck=mix(60, TKX, 1 - (1 - min(1, u / .36)) ** 3), hose=part(u, .34, .42), stream=1 if .41 < u < .965 else 0, gap=part(u, .72, .97), stir=math.sin(math.pi * min(1, max(0, (u - .4) / .6))))
         if i == 2: o.update(v=mix(21950, 19750, part(u, .1, .9)), truck=mix(TKX, -60, part(u, .08, .8)), hose=1 - part(u, 0, .08), gap=1 - part(u, 0, .12), taxi=mix(60, CARX, 1 - (1 - min(1, max(0, (u - .3) / .5))) ** 3), gun=part(u, .82, .92))
         if i == 4: o.update(v=mix(19750, 19690, u), taxi=mix(CARX, -60, part(u, .1, .75)), gun=1 - part(u, 0, .1), gap=part(u, .7, .97))
-        if i == 5: o.update(truck=mix(60, TKX, 1 - (1 - min(1, u / .45)) ** 3), hose=part(u, .45, .55), tag=part(u, .75, 1))
+        if i == 5: o.update(truck=mix(60, 9.0, 1 - (1 - min(1, u / .45)) ** 3), tag=part(u, .75, 1))
     return o
 def move(f):
     o = state(f); TANK.location = (o["truck"], TY, 0); TAXI.location = (o["taxi"], CARY, 0); CARKIT.location = (o["taxi"] - CARX, 0, 0); DIP.location = (STICK, .02, BOT + .01 + o["lift"])
@@ -304,8 +305,9 @@ def set_frame(f):
             for o in moving: o.keyframe_insert("location", frame=k)
         s.frame_set(1)
     o = state(f); depth = height(o["v"]); ph = 2 * math.cos(2 * math.pi * r / LOOP) if not u else 2 + 6 * math.pi * u; fill("petrol", TX[0], depth, ph, .007 + .022 * o["stir"], petrol); fill("diesel", TX[1], height(16500), ph * 1.0 + 1, .006, diesel)
+    for q, d in zip(skins, (depth, height(16500))): q.location.z = BOT + d
     WETB.scale.z = depth + .002; MARKB.location.z = depth; band.location.z = BOT + depth + .008; MISS.inputs[0].default_value = GOAL.inputs[0].default_value = o["gap"]; band.hide_render = goal.hide_render = o["gap"] <= 0; MISSE.inputs[1].default_value = mix(.95, .45, max(0, hour - 1.9)); GOAL.inputs[0].default_value = o["gap"]
-    TAG.inputs[0].default_value = o["tag"]; TAGE.inputs[1].default_value = 1.1
+    TAG.inputs[0].default_value = o["tag"]; TAGE.inputs[1].default_value = 1.3
     for q in tags: q.hide_render = o["tag"] <= 0
     FUELHOSE.data.bevel_factor_end = max(.001, o["hose"]); FUELHOSE.hide_render = o["hose"] <= 0; GUN.hide_render = PIPE.hide_render = o["gun"] <= 0; PIPE.data.bevel_factor_end = max(.001, o["gun"])
     for q in GUN.children: q.hide_render = o["gun"] <= .5
@@ -313,7 +315,7 @@ def set_frame(f):
     s.view_settings.exposure = ev; j = min(2, int(hour)); t = hour - j
     for n_, (b, k) in enumerate(BG): b.inputs[1].default_value = k * ((1 - t) if n_ == j else t if n_ == j + 1 else 0)
     el, az, power, col = by_hour(hour); sun.rotation_euler = (R(el), 0, R(az)); sun.data.energy = power; sun.data.color = col; night = max(0, min(1, (hour - 1.9) / .7))
-    for q in CAN: q.data.energy = mix(45, 230, night)
+    for q in CAN: q.data.energy = mix(45, 300, night)
     for q, lo, hi in EMIT: q.default_value = mix(lo, hi, night)
     pose(o["rest"]); bpy.context.view_layer.update()
 def clear_way():
