@@ -382,7 +382,7 @@ STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall"), q)) for q
 for q in STOPS:
     if TALL: q["at"], q["aim"], q["lens"] = q["tall"]
     q["at"], q["aim"] = P3(q["at"]), P3(q["aim"])
-VIA = [[(-1, -8.4, .6)], [(-.2, -8, .45)], [(3.2, -4.4, .95)], [(5.0, 1.5, 1.55)], [(3.95, 1.0, 1.35), (3.0, -2.2, .75)], [(.6, -6.4, .1)]]
+VIA = [[(-1, -8.4, .6)], [(-.2, -8, .45)], [(3.2, -4.4, .95)], [(5.0, 1.5, 1.55)], [(4.35, 1.1, 1.35), (3.9, -2.0, .8)], [(.6, -6.4, .1)]]
 AIMS = {4: [(3.6, 3.2, 1.05), (2.9, .4, -.1)]}  # back out of the booth with the pumps in view, and only then look down
 def flow(x): x = max(0.0, min(1.0, x)); return x * x * x * (x * (x * 6 - 15) + 10)
 def where(f): i, r = divmod(f, LOOP + MOVE); return (i, 0.0, r) if r < LOOP else (i, flow((r - LOOP + 1) / (MOVE + 1)), r - LOOP)
