@@ -148,8 +148,7 @@ def phone(o, m, size=1.0):
     arm = next(q for q in o.children_recursive if q.type == "ARMATURE"); slab = box(-.039, -.004, -.079, .039, .004, .079, F["slab"].data.materials[0]); q = quad("beamscreen", [(-.035, -.0047, .005), (.035, -.0047, .005), (.035, -.0047, .153), (-.035, -.0047, .153)], m); q.parent = slab; slab.scale = (size,) * 3; HANDS.append((arm, slab)); return cast(next(n_ for n_, c in CAST.items() if o in c), slab)
 INK = (46, 18, 11)
 PASS = screen("beampass", [(60, 46, "Guest code", "white"), (178, 80, "246 810", INK), (250, 38, "Ama Owusu", INK), (290, 58, "Allow in", "tick"), (470, 32, "GR 2207-24", INK)]); ASK = screen("beamask", [(60, 46, "At the gate", "white"), (180, 50, "Delivery", INK), (235, 34, "for house 24", INK), (280, 60, "Allow", "tick"), (470, 46, "Refuse", INK)])
-who(0, "guard", 1.7, -1.5, -24, "idle", 30, color=DAY)
-g1 = who(1, "guard", -2.0, -3.0, 90, "phone", 120, color=DAY); phone(g1, PASS, 1.25)
+g1 = who(1, "guard", -2.0, -3.0, 90, "phone", 120, color=DAY); cast(0, g1, phone(g1, PASS, 1.25))  # one guard for the opening and the visitor, who drives in between the two
 rider = who(2, "attendant", -.9, -4.4, 86, "phone", 40, color=(.95, .42, .012)); texting = PEOPLE[-1][0]; phone(rider, F["scr"].data.materials[0]); owner = who(2, "buyer", 2.7, 7.3, 38, "talk", 110, 3.52); own = PEOPLE[-1][0]  # one skeleton for all the men, so the owner can use the phone clip
 own.action = texting.action; own.action_slot = texting.action.slots[0]; own.action_frame_start, own.action_frame_end = texting.action_frame_start, texting.action_frame_end; phone(owner, ASK, 1.2); who(2, "guard", .5, -4.5, -84, "idle", 60, color=DAY)
 who(3, "keeper", -.9, 6.0, -70, "idle", 20); who(3, "buyer", -2.2, 5.6, 62, "talk", 60); who(3, "guard", 2.0, 1.2, 175, "idle", 80, color=DAY)
@@ -248,6 +247,47 @@ def shot(f):
     C = STOPS[i + 1]; way = [A["at"], *VIA[i], C["at"]]; at = along(way, u)[0]; va, vb = A["aim"] - A["at"], C["aim"] - C["at"]; d_ = turning(va, vb, (r + 1) / (MOVE + 1), LIFT.get(i, (0, 0))[TALL]); far = mix(va.length, vb.length, u); q = lambda n_: mix(A[n_], C[n_], u)
     return at, at + d_ * far, q("lens"), q("stop") + 7 * math.sin(math.pi * u), q("ev"), q("hour"), far
 cam = camera(30, 4); cam.data.clip_end = 9000; cam.data.clip_start = .03; cam.data.sensor_fit = "HORIZONTAL"; s.render.motion_blur_shutter = .3; s.render.fps = 24
+# The visitor drives in from the street during the first move: a short run along the lane, then a turn onto the paving.
+LANE = [Vector(v) for v in ((10.5, -7.05, 0), (7.5, -7.35, 0), (4.6, -7.64, 0), (3.4, -3.1, 0), (.35, -3.1, 0))]; ROAD = [LANE[0].lerp(LANE[1], n_ / 20) for n_ in range(20)]
+for n_ in range(61): t = n_ / 60; ROAD.append(LANE[1] * (1 - t) ** 3 + LANE[2] * 3 * t * (1 - t) ** 2 + LANE[3] * 3 * t * t * (1 - t) + LANE[4] * t ** 3)
+FAR = [0]
+for p, q in zip(ROAD, ROAD[1:]): FAR.append(FAR[-1] + (q - p).length)
+drive_ = CARS[1]; drive_.location = L(.35, -3.1, .05); bpy.context.view_layer.update(); WHEELS = []
+for o in drive_.children_recursive:
+    if o.type == "MESH" and o.name.startswith(("rim", "rubber")): ax = max(range(3), key=lambda n_: o.dimensions[n_]); a_ = o.matrix_world.to_3x3().col[ax]; v = [0, 0, 0]; v[ax] = 1 if a_.dot(Vector((0, 0, 1)).cross(Vector((-1, 0, 0)))) > 0 else -1; o.rotation_mode = "QUATERNION"; WHEELS.append((o, o.rotation_quaternion.copy(), Vector(v)))
+assert len(WHEELS) == 4, [o.name for o in drive_.children_recursive]
+def drive(x, key=None):
+    from mathutils import Quaternion
+    d = FAR[-1] * (1 - (1 - min(1, x / .88)) ** 1.7); n_ = max(1, next((k for k, v in enumerate(FAR) if v >= d), len(FAR) - 1)); p, q = ROAD[n_ - 1], ROAD[n_]; at = p.lerp(q, (d - FAR[n_ - 1]) / (FAR[n_] - FAR[n_ - 1])); c = q - p
+    drive_.location = L(at.x, at.y, .05); drive_.rotation_euler = (0, 0, R(90) + (math.atan2(c.y, c.x) + math.pi) % (2 * math.pi) - (2 * math.pi if (math.atan2(c.y, c.x) + math.pi) % (2 * math.pi) > math.pi else 0))
+    for o, rest_, v in WHEELS: o.rotation_quaternion = rest_ @ Quaternion(v, (d - FAR[-1]) / .29)
+    if key is not None:
+        drive_.keyframe_insert("location", frame=key); drive_.keyframe_insert("rotation_euler", frame=key); [o.keyframe_insert("rotation_quaternion", frame=key) for o, *_ in WHEELS]
+def swaps():
+    """When each person or thing may come or go in each move: only while the camera cannot see it. Rays from the camera to a grid of points in its box say when that is."""
+    animate(0); dg = bpy.context.evaluated_depsgraph_get(); wide, high = (int(v) for v in a.size.split("x")); extras = {q.name for c in CAST.values() for o in c for q in (o, *o.children_recursive)}; pts = {}
+    for o in {o for c in CAST.values() for o in c}:
+        cs = [q.matrix_world @ Vector(c) for q in (m.evaluated_get(dg) for m in (o, *o.children_recursive) if m.type == "MESH") for c in q.bound_box]
+        if cs: lo, hi = [min(c[k] for c in cs) for k in range(3)], [max(c[k] for c in cs) for k in range(3)]; pts[o] = [Vector((mix(lo[0], hi[0], x), mix(lo[1], hi[1], y), mix(lo[2], hi[2], z))) for x in (0, .5, 1) for y in (0, .5, 1) for z in (.02, .25, .5, .75, 1)]
+    def seen(f, ps):
+        at, aim, lens, *_ = shot(f); w_ = (aim - at).normalized(); rt = w_.cross(Vector((0, 0, 1))).normalized(); up = rt.cross(w_); k = lens / 36; sx, sy = (0, -.09) if TALL else (-.14, 0)
+        for p in ps:
+            v = p - at; z = v.dot(w_)
+            if z < .05 or abs(v.dot(rt) / z * k - sx) > .53 or abs(v.dot(up) / z * k - sy) > .5 * high / wide + .03: continue
+            hit, w2, _, _, o, _ = s.ray_cast(dg, at, v.normalized(), distance=v.length)
+            if not hit or o.name in extras or (w2 - at).length > v.length - .15: return True
+        return False
+    out = []
+    for i in range(N - 1):
+        row = {}
+        for o in {*CAST[i]} ^ {*CAST[i + 1]}:
+            if o not in pts: row[o] = MOVE // 2 + 1; continue
+            look_ = [seen(i * (LOOP + MOVE) + LOOP + r, pts[o]) for r in range(MOVE)]; gone = [r for r, v in enumerate(look_) if not v]; leaves = o in CAST[i]
+            row[o] = (gone[0] if leaves else gone[-1] + 1) if gone else MOVE // 2 + 1; print("SWAP", i, "out" if leaves else "in", o.name, row[o], "" if gone else "IN VIEW ALL THE WAY", "".join("#" if v else "." for v in look_), [round(v, 1) for v in o.location - HO], flush=True)
+            if i == 3 and leaves:
+                for dy in (.5, 1, 1.5): print("   moved in", dy, "".join("#" if seen(i * (LOOP + MOVE) + LOOP + r, [p + Vector((0, dy, 0)) for p in pts[o]]) else "." for r in range(MOVE)))
+        out.append(row)
+    start = [seen(LOOP + r, [L(at.x + dx, at.y + dy, z) for at in (ROAD[0],) for dx in (-2.3, 0, 2.3) for dy in (-.9, .9) for z in (.2, 1.4)]) for r in range(2)]; print("CAR STARTS", "IN VIEW" if any(start) else "out of view"); return out
 def set_frame(f):
     f = int(f); i, u, r = where(f); at, aim, lens, stop, ev, hour, far = shot(f); cam.animation_data_clear(); look(cam, at, aim); cam.data.lens = lens; cam.data.shift_x = 0 if TALL else -.14; cam.data.shift_y = -.09 if TALL else 0; cam.data.dof.use_dof = stop < 11; cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = max(.3, far - (.3 if i == 1 and not u else 0)); s.render.use_motion_blur = u > 0
     if u:
@@ -260,19 +300,26 @@ def set_frame(f):
     s.view_settings.exposure = ev; j = min(5, int(hour)); t = hour - j; share = [0.0] * 5; share[j % 5] += 1 - t; share[(j + 1) % 5] += t
     for (b, k), v in zip(BG, share): b.inputs[1].default_value = k * v * (.42 if b is BG[4][0] else 1)
     h = hour if hour <= 4 else max(0, hour - 5); el, az, power, col = by_hour(h); sun.rotation_euler = (R(el), 0, R(az)); sun.data.energy = power; sun.data.color = col
-    night = max(0, min(1, max(1 - h / .75, (h - 2.45) / .5))); thick, tone = HAZE(h); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick; T["em"].inputs["Color"].default_value = (*tone, 1)
+    night = max(0, min(1, max(1 - h / .75, (h - 2.45) / .5))); thick, tone = HAZE(h) if not 4 < hour < 5 else [mix(x, y, hour - 4) for x, y in zip(HAZE(4), HAZE(0))]; T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick; T["em"].inputs["Color"].default_value = (*tone, 1)
     late = max(0, min(1, (hour - 3) / .7 if hour < 4 else (5.35 - hour) / .3))
     for d, e, k in LAMPS: d.energy = e * night * mix(1, k, late)
     for q, e, k in EMIT: q.default_value = e * max(.12, night) * mix(1, k, late)
-    now = i + (u > .5)
+    shown = set(CAST[i]) if not u else {o for o, k in SWAP[i].items() if (r < k if o in CAST[i] else r >= k)} | set(CAST[i]) & set(CAST[i + 1])
     for things in CAST.values():
         for o in things: hide(o)
-    for o in CAST[now]: hide(o, False)
-    step = lambda x, lo, hi: ease((x - lo) / (hi - lo)); seen = step(u, .84, 1) if i == 3 else 1 - step(u, .06, .2) if i == 4 else 0; there = i == 3 and u > .1 or i == 4 and u < .42
-    hide(figure, not there); hide(lad, not (there or now in (4, 5))); hide(tag, seen <= 0); rest = .22 * (step(u, .5, .85) if i == 4 else 1 - step(u, .1, .5) if i == 5 else 0); flood.hide_render = seen + rest <= 0; flood.data.energy = 1500 * max(seen, rest); mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
+    for o in shown: hide(o, False)
+    CARS[1].animation_data_clear(); [q.animation_data_clear() for q, *_ in WHEELS]
+    if i == 0 and u:
+        hide(CARS[1], False)
+        for k in (0, 1, 2): drive((r + k) / (MOVE + 1), k)
+        s.frame_set(1)
+    else: drive(1)
+    step = lambda x, lo, hi: ease((x - lo) / (hi - lo)); seen = step(u, .84, 1) if i == 3 else 1 - step(u, .06, .2) if i == 4 else 0
+    hide(tag, seen <= 0); rest = .22 * (step(u, .5, .85) if i == 4 else 1 - step(u, .1, .5) if i == 5 else 0); flood.hide_render = seen + rest <= 0; flood.data.energy = 1500 * max(seen, rest); mark.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5 * seen; glowing.data.energy = 40 * (step(u, .5, .85) if i == 4 else 1)
     animate((1 - math.cos(2 * math.pi * r / LOOP)) * 18 if not u else 0)
     for arm, slab in HANDS: h_, e_ = bone(arm, "Bip01 R Hand"), bone(arm, "Bip01 Head"); up = (e_ - h_).normalized(); slab.location = h_ + up * .03 - Vector((0, 0, .02)); slab.rotation_euler = up.to_track_quat("-Y", "Z").to_euler()
     h_ = bone(TORCHARM, "Bip01 R Hand"); d_ = (FIND - h_).normalized(); TORCH.location = h_ - d_ * .1; TORCH.rotation_euler = d_.to_track_quat("Z", "Y").to_euler(); glowing.location = h_ + d_ * .17; glowing.rotation_euler = d_.to_track_quat("-Z", "Y").to_euler()
+SWAP = swaps()
 def clear_way():
     dg = bpy.context.evaluated_depsgraph_get(); n_ = 0
     for f in range(LOOP, TOTAL - 1):
