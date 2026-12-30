@@ -234,7 +234,7 @@ STOPS = [
     S_(L(9.35, 4.95, 1.62), L(7.62, 1.2, 1.3), 33, 4.5, 1.25, 4.0, (L(8.95, 5.0, 1.6), L(7.6, 1.3, 1.22), 45)),     # the torch
     S_(L(14.2, -6.2, 8.6), L(.6, 5.6, 1.5), 25, 12, .55, 5.72, (L(11.8, -6.4, 8.0), L(.9, 5.0, 1.9), 30))]           # and a quiet morning
 VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(10.4, 3.4, 4.6), L(12.8, -1.6, 7.3)]]
-LIFT = {1: (20, 44), 3: (16, 34), 5: (12, 26)}  # degrees the view rises to the skyline halfway, so people change places out of sight
+LIFT = {1: (20, 44), 3: (16, 43), 5: (12, 26)}  # degrees the view rises to the skyline halfway, so people change places out of sight
 def turning(va, vb, x, lift):
     """Heading and tilt turn on their own, so the view never tips over or spins. x is the time through the move; the turn runs at an even pace with soft ends."""
     e = .25; v = 1 / (1 - e); g = v * x * x / (2 * e) if x < e else v * (x - e / 2) if x < 1 - e else 1 - v * (1 - x) ** 2 / (2 * e)
@@ -297,9 +297,9 @@ def set_frame(f):
     if u:
         last = None
         for k, g in ((0, f - 1), (1, f), (2, f + 1)):
-            p = shot(max(0, min(TOTAL - 1, g))); look(cam, p[0], p[1]); e = cam.rotation_euler.copy()
-            if last: e.make_compatible(last); cam.rotation_euler = e
-            last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
+            p = shot(max(0, min(TOTAL - 1, g))); d_ = (p[1] - p[0]).normalized(); z = -math.atan2(d_.x, d_.y)  # angles straight from the heading: to_euler() may answer with the other set of angles, and the blur then sweeps between the two
+            if last is not None: z += round((last - z) / (2 * math.pi)) * 2 * math.pi
+            last = z; cam.location = p[0]; cam.rotation_euler = (R(90) + math.asin(d_.z), 0, z); cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
         s.frame_set(1)
     s.view_settings.exposure = ev; j = min(5, int(hour)); t = hour - j; share = [0.0] * 5; share[j % 5] += 1 - t; share[(j + 1) % 5] += t
     for (b, k), v in zip(BG, share): b.inputs[1].default_value = k * v * (.42 if b is BG[4][0] else 1)
