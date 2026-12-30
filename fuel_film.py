@@ -337,7 +337,7 @@ port = lathe("port", [(0, -.01), (.05, -.01), (.05, .006), (.085, .006), (.085, 
 px = PUMPS[1]; e_ = GUN.matrix_world @ Vector((0, .32, -.066)); b_ = (GUN.matrix_world.to_3x3() @ Vector((0, 1, -.35))).normalized(); PIPE = wire("pumphose", [(px - .3, PY, 2.6), (px - .6, PY - .12, 2.2), (px - .62, 4.5, .8), (px - .3, 3.2, .3), (px - .35, 1.75, .3), tuple(e_ + b_ * .3 + Vector((0, 0, -.22))), tuple(e_ + b_ * .06), tuple(e_)], .017, rubber); CARKIT = group("carkit", [port, flap, recess]); AT = at_
 # The nozzle goes from the car back to its pump, and its hose with it: nothing vanishes in view.
 IN = (GUN.location.copy(), GUN.rotation_euler.copy()); HOLSTER = (Vector((px - .5, PY - .02, 1.24)), (R(70), 0, R(180))); PIPE_IN = [q.co.copy() for q in PIPE.data.splines[0].bezier_points]
-PIPE_UP = [Vector(q) for q in ((px - .3, PY, 2.6), (px - .62, PY - .1, 2.25), (px - .74, PY - .12, 1.1), (px - .71, PY - .11, .68), (px - .65, PY - .1, .5), (px - .55, PY - .08, .7), (px - .5, PY - .08, 1.1))]; assert len(PIPE_IN) == len(PIPE_UP)
+PIPE_UP = [Vector(q) for q in ((px - .3, PY, 2.6), (px - .62, PY - .1, 2.25), (px - .75, PY - .12, 1.7), (px - .75, PY - .12, 1.1), (px - .71, PY - .11, .68), (px - .65, PY - .1, .5), (px - .55, PY - .08, .7), (px - .5, PY - .08, 1.1))]; assert len(PIPE_IN) == len(PIPE_UP)
 def gun_at(k):
     GUN.location = HOLSTER[0].lerp(IN[0], k) + Vector((0, 0, .12 * math.sin(math.pi * k))); GUN.rotation_euler = [mix(x, y, k) for x, y in zip(HOLSTER[1], IN[1])]; flap.rotation_euler = (0, 0, R(88) * (1 - k))
 def hose_at(k):
