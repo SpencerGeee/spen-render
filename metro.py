@@ -139,23 +139,23 @@ S_ = lambda name, at, aim, lens, stop, ev, hour, tall: dict(at=at_(name, *at), a
 STOPS = [
     dict(at=Vector((-74, 740, 78)), aim=Vector((-176, 330, 4)), lens=32, stop=16, ev=1.75, hour=0., tall=(Vector((-84, 720, 86)), Vector((-172, 380, 4)), 26)),
     S_("shop", (-6.6, -12.2, 2.3), (.6, 2, 2.5), 28, 4, 1.15, .12, ((-4, -13.5, 2.2), (.6, 2, 3.4), 23)),
-    S_("estate", (-56, -60, 21), (6, 0, 1), 30, 11, 1.65, .24, ((-46, -62, 26), (0, -4, 2), 25)),
+    S_("estate", (-56, -60, 21), (6, 0, 1), 30, 11, 1.65, .24, ((-36, -46, 23), (6, 4, 2), 25)),
     S_("gate", (-6.4, -12.5, 2.5), (2.6, 0, 2.1), 28, 4, 1.3, .36, ((-3, -13, 2.3), (2.2, 0, 2.9), 24)),
     S_("fuel", (-17.5, -11, 3.1), (1, 6, 2.7), 27, 5.6, 1.1, .48, ((-13, -14, 3), (-.5, 5, 3.6), 23)),
-    S_("farm", (-27, -18.5, 5.2), (0, -1, 1.7), 28, 5.6, 1.9, .6, ((-24, -20, 5.4), (-3, -2, 2.6), 24)),
+    S_("farm", (-27, -18.5, 5.2), (0, -1, 1.7), 28, 5.6, 1.9, .6, ((-20, -14.5, 4), (-2, -1, 2.6), 24)),
     S_("care", (-5.4, -9.8, 2.2), (.6, 3.4, 2.2), 28, 4, 1.3, .72, ((-3, -11, 2.1), (.2, 3, 3), 23)),
-    S_("fleet", (9.6, -9.4, 2.2), (.4, .6, 1.8), 28, 4, 1.4, .84, ((6.6, -10.6, 2.1), (.6, .6, 2.6), 23)),
+    S_("fleet", (9.6, -9.4, 2.2), (.4, .6, 1.8), 28, 4, 1.4, .84, ((5.4, -7.8, 1.9), (.4, .6, 2.2), 23)),
     dict(at=Vector((-440, -560, 104)), aim=Vector((-246, -60, 0)), lens=30, stop=16, ev=1.95, hour=1., tall=(Vector((-432, -545, 112)), Vector((-262, -110, 0)), 25))]
 if TALL:
     for q in STOPS: q["at"], q["aim"], q["lens"] = q["tall"]
-def ease(x): x = max(0., min(1., x)); return x * x * x * (x * (x * 6 - 15) + 10)
+def ease(x): x = max(0., min(1., x)); return x * x * (3 - 2 * x)
 def where(f): i, r_ = divmod(f, LOOP + MOVE); return (i, 0., r_) if r_ < LOOP else (i, ease((r_ - LOOP + 1) / (MOVE + 1)), r_ - LOOP)
 def shot(f):
     """Camera at a frame. At rest it drifts out and back the same way, so the second half of a rest is the first half played backwards and need not be rendered."""
     i, u, r_ = where(f); A = STOPS[i]
     if not u: at, aim = A["at"], A["aim"]; far = (aim - at).length; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); k = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * min(far, 90) * .03; return at + right * k + Vector((0, 0, k * .25)), aim, A["lens"], A["stop"], A["ev"], A["hour"], far
-    B_ = STOPS[i + 1]; a_, b_ = A["at"], B_["at"]; gap = (b_ - a_).length; rise = min(34, gap * .24) if 0 < i < N - 2 else 0; at = a_.lerp(b_, u); at.z += rise * math.sin(math.pi * u) ** 1.5
-    va, vb = A["aim"] - a_, B_["aim"] - b_; go = (b_ - a_).normalized(); go = (go + Vector((0, 0, -.32))).normalized(); w_ = math.sin(math.pi * u) ** 2 * .75; d_ = va.normalized().slerp(vb.normalized(), ease(u), vb.normalized()); d_ = d_.lerp(go, w_).normalized(); far = mix(va.length, vb.length, u) + rise * 3 * math.sin(math.pi * u)
+    B_ = STOPS[i + 1]; a_, b_ = A["at"], B_["at"]; gap = (b_ - a_).length; rise = min(34, gap * .24) if 0 < i < N - 2 else 0; at = a_.lerp(b_, u); at.z += rise * math.sin(math.pi * u); flat = lambda v: Vector((v.x, v.y, 0)).normalized(); at -= flat(A["aim"] - a_).lerp(flat(B_["aim"] - b_), u) * (11 * math.sin(math.pi * u) if 0 < i < N - 2 else 0)  # up at once and out over the street, clear of the fronts
+    va, vb = A["aim"] - a_, B_["aim"] - b_; go = (b_ - a_).normalized(); go = (go + Vector((0, 0, -.32))).normalized(); w_ = math.sin(math.pi * u) ** 2 * .3; d_ = va.normalized().slerp(vb.normalized(), ease(u), vb.normalized()); d_ = d_.lerp(go, w_).normalized(); far = mix(va.length, vb.length, u) + rise * 3 * math.sin(math.pi * u)
     q = lambda n_: mix(A[n_], B_[n_], u); return at, at + d_ * far, q("lens"), mix(A["stop"], B_["stop"], u) + 14 * math.sin(math.pi * u), q("ev"), q("hour"), far
 PATH = [shot(f)[0] for i in range(N - 1) for f in range(i * (LOOP + MOVE) + LOOP, (i + 1) * (LOOP + MOVE) + 1, 2)]
 for n_, x, y, rad in (("shop", 0, 3, 12), ("shop", -14, 4, 11), ("shop", -30, 5, 10), ("shop", 13, 4, 8), ("gate", 0, 9, 19), ("gate", -5, 25, 15), ("gate", 13, 13, 9), ("fuel", 0, 6, 21), ("fuel", -1, 19, 12), ("fuel", 20, 24, 10), ("care", 0, 1, 12), ("care", -12.6, 3.8, 9), ("care", 14.4, 4.8, 10), ("fleet", 0, 3, 17), ("farm", 0, 0, 44)): q = at_(n_, x, y, 0); CLEAR.append((q.x, q.y, rad))
@@ -353,7 +353,7 @@ def bloom(path):
     for r_, g_ in ((5, .30), (18, .22), (60, .20)): out = 1 - (1 - out) * (1 - np.asarray(q.filter(ImageFilter.GaussianBlur(r_ * k)), "f") / 255 * g_ * 1.6)
     Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype("uint8")).save(path)
 s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.cycles.samples = a.spp; s.render.image_settings.file_format = "PNG"; s.render.fps = 24; s.render.film_transparent = False; Path(a.out).mkdir(parents=True, exist_ok=True)
-SKYNODE = next(n for n in s.world.node_tree.nodes if n.type == "BACKGROUND"); s.render.motion_blur_shutter = .45; bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+SKYNODE = next(n for n in s.world.node_tree.nodes if n.type == "BACKGROUND"); s.render.motion_blur_shutter = .2; bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
 def set_frame(f):
     i, u, r_ = where(f); at, aim, lens, stop, ev, hour, far = shot(f); cam.animation_data_clear(); look(cam, at, aim); cam.data.lens = lens; cam.data.shift_x = 0 if TALL else -.13; cam.data.shift_y = -.07 if TALL else 0; cam.data.dof.use_dof = stop < 12; cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = far; s.view_settings.exposure = ev; s.render.use_motion_blur = u > 0
     if u:
@@ -366,6 +366,18 @@ def set_frame(f):
     if a.shot != "look":
         sway = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * 22 if not u else 0
         for x, start, speed in LIVE["people"]: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + sway)
+def clear_way():
+    """Anything within three metres of the camera on its way is reported, so no move goes through a wall."""
+    dg = bpy.context.evaluated_depsgraph_get(); n_ = 0
+    for f in range(LOOP, TOTAL - 1):
+        if not where(f)[1]: continue
+        p_ = shot(f)[0]
+        for d_ in (shot(f + 1)[0] - p_, *(Vector(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, -1), (.7, .7, 0), (-.7, .7, 0), (.7, -.7, 0), (-.7, -.7, 0)))):
+            if d_.length < 1e-4: continue
+            hit, w_, _, _, o_, _ = s.ray_cast(dg, p_, d_.normalized(), distance=max(3., d_.length) if abs(d_.z) < .9 else 1.2)
+            if hit: n_ += 1; say("CLOSE", f, o_.name if o_ else "", round((w_ - p_).length, 1), [round(v, 1) for v in p_]); break
+    say("way checked,", n_, "close")
+if a.shot == "check": a.shot = "film"; clear_way()
 frames = [int(v) for v in a.frames.split(",")]; frames = [v * (LOOP + MOVE) for v in frames] if a.shot == "stops" else frames
 for f in frames:
     p = str(Path(a.out).resolve() / f"{'look' if a.shot == 'look' else 't' if TALL else 'w'}-{f:03d}.png")
