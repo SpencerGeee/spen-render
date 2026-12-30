@@ -84,7 +84,7 @@ def rooms():
     cloth = g.mix(1, cloth, x.outputs[0], "MULTIPLY"); drawn = g.f("MULTIPLY", g.f("LESS_THAN", pick(41.7), .46), g.f("SUBTRACT", 1, shop)); col = g.mix(drawn, pic, cloth)
     lit = g.f("MAXIMUM", g.f("LESS_THAN", pick(13.9), .5), g.f("MULTIPLY", shop, g.f("LESS_THAN", pick(3.3), .8))); k = g.f("MULTIPLY", lit, g.f("ADD", .35, g.f("MULTIPLY", g.f("POWER", pick(67.3), 2), 1.5))); k = g.f("MULTIPLY", k, g.f("ADD", g.f("MULTIPLY", drawn, -1.9), 3.2)); k = g.f("MULTIPLY", k, g.f("ADD", 1, g.f("MULTIPLY", shop, 1.4)))
     g.to(col, g.b.inputs["Emission Color"]); g.to(g.f("ADD", .012, k), g.b.inputs["Emission Strength"]); g.b.inputs["Base Color"].default_value = (.012, .014, .016, 1); g.b.inputs["Roughness"].default_value = .03; g.m.cycles.emission_sampling = "NONE"; return g.m
-wall = surface("wall", "painted_plaster_wall", 3, 1, 0, PAINTS, .62); conc = surface("conc", "concrete_wall_006", 3.4, 1, grime=.5, wet=.5); sheet_ = surface("sheet", "corrugated_iron_02", 2.4, .75, .35, wet=.35, grime=.35); roof_ = surface("roof", "concrete_floor_worn_001", 4, 1, grime=.4, wet=.8)
+wall = surface("wall", "painted_plaster_wall", 3, 1, 0, PAINTS, .36); conc = surface("conc", "concrete_wall_006", 3.4, 1, grime=.5, wet=.5); sheet_ = surface("sheet", "corrugated_iron_02", 2.4, .75, .35, wet=.35, grime=.35); roof_ = surface("roof", "concrete_floor_worn_001", 4, 1, grime=.4, wet=.8)
 tile_ = surface("tile", "clay_roof_tiles_02", 2.4, .8, wet=.3); metal_ = plain("metal", .38, .8); gloss = plain("gloss", .3, 0, .4); wood_ = plain("wood", .6); window = rooms(); lampw = shine("lampw", (1, .74, .42), 30)
 LAYER = {PLA: wall, WOR: wall, CON: conc, PAV: conc, SLA: conc, COR: sheet_, BIT: roof_, TIL: tile_, MET: metal_, GLOSS: gloss, PAINT: gloss, FAN: metal_, WOOD: wood_, LAMP: lampw}; SLOTS = list(dict.fromkeys(LAYER.values())) + [window]
 say("surfaces")
@@ -303,10 +303,10 @@ say("cars", count)
 # ---------- One town, then the same town again to the horizon.
 HOUSES, LAMPS = many("houses", built), many("lamps", lamps + poles); WALLS = bpy.data.collections.new("walls"); WALLS.objects.link(bpy.data.objects.new("walls", walls)); WALLS.objects.link(bpy.data.objects.new("wires", cu))
 for c in (HOUSES, LAMPS, WALLS, GROUND, greens, traffic): C0.children.link(c)
-for i in (-1, 0, 1):
-    for j in (-1, 0, 1):
+for i in range(-2, 3):
+    for j in range(-2, 3):
         if i or j:
-            for c in (HOUSES, LAMPS, GROUND, greens): o = bpy.data.objects.new("again", None); o.instance_type = "COLLECTION"; o.instance_collection = c; o.location = (i * 1655, j * 1655, 0); C0.objects.link(o)
+            for c in (HOUSES, LAMPS, GROUND, greens) if max(abs(i), abs(j)) < 2 else (HOUSES, GROUND): o = bpy.data.objects.new("again", None); o.instance_type = "COLLECTION"; o.instance_collection = c; o.location = (i * 1655, j * 1655, 0); C0.objects.link(o)
 def lampmap():
     M = np.zeros((GLOWN, GLOWN, 3), "f"); k = TILE / GLOWN
     def splat(x, y, rad, fn, color):
@@ -324,7 +324,7 @@ far = mesh("far", [(-15000, -15000, -.4), (15000, -15000, -.4), (15000, 15000, -
 
 # ---------- Sky and air.
 SKY = os.environ.get("SKYNAME", "qwantani_dusk_2_puresky"); bg = sky(SKY, "4k", .27, 200, (.74, .9, 1.22))
-HAZE, THICK = (.062, .06, .092), .00034
+HAZE, THICK = (.062, .06, .092), .0003
 AIR = bpy.data.node_groups.new("air", "ShaderNodeTree"); AIR.interface.new_socket("Through", in_out="INPUT", socket_type="NodeSocketFloat"); AIR.interface.new_socket("Amount", in_out="OUTPUT", socket_type="NodeSocketFloat"); AIR.interface.new_socket("Glow", in_out="OUTPUT", socket_type="NodeSocketShader")
 def air():
     """Haze by distance, part of every surface as the camera sees it, so edges against the sky stay clean and it costs next to nothing."""
@@ -362,7 +362,7 @@ def set_frame(f):
             p = shot(max(0, min(TOTAL - 1, g))); look(cam, p[0], p[1]); e = cam.rotation_euler.copy()
             if last: e.make_compatible(last); cam.rotation_euler = e
             last = e; cam.keyframe_insert("location", frame=k); cam.keyframe_insert("rotation_euler", frame=k)
-    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.2, .075, ease(hour)); AIR.nodes["glow"].inputs[0].default_value = (*(v * mix(.74, .32, ease(hour)) for v in HAZE), 1)
+    s.frame_set(1); SKYNODE.inputs["Strength"].default_value = mix(.2, .075, ease(hour)); AIR.nodes["glow"].inputs[0].default_value = (*(v * mix(1.1, .75, ease(hour)) for v in HAZE), 1)
     if a.shot != "look":
         sway = (1 - math.cos(2 * math.pi * r_ / LOOP)) / 2 * 22 if not u else 0
         for x, start, speed in LIVE["people"]: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + sway)

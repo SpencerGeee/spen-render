@@ -50,7 +50,7 @@ def build(M, PLACE):
     for x in (-4.4, -1.1, 1.3, 4.6, 8.4): box(x, -5.2, 0, x + .14, -5.06, 3.05, frame)
     for x0, x1 in ((-4.4, -1.1), (1.3, 4.6), (4.6, 8.4)): box(x0, -5.2, 0, x1 + .14, -5.06, .38, frame); mesh("shopglass", [(x0, -5.13, .38), (x1 + .1, -5.13, .38), (x1 + .1, -5.13, 3.02), (x0, -5.13, 3.02)], [(0, 1, 2, 3)], C["pane"], 0)
     for x, y in ((-2, -3.4), (2, -3.4), (6, -3.2), (0, 0), (4, 0)): lamp((x, y, 2.95), 42, (1, .84, .64), .7)
-    ground(-17, -11, 24, -5.05, .13, M["pave"]); above(13.6, 8.4, 2, 4.16, 2.1, -.9, 32); next_door("shop", 11, 7.5, 3, -10.6, -1.4, 1); next_door("shop", 14, 9.5, 4, 16.4, -.4, 0); parked(-9, -17.7, .03, 0, 1); hang("care", before, off=(-2, 5.2, .02)); say("pharmacy")
+    ground(-17, -11, 24, -5.05, .13, M["pave"]); above(13.6, 8.4, 2, 4.16, 2.1, -.9, 32); next_door("block", 11, 7.5, 3, -10.6, -1.4, 1); next_door("shop", 14, 9.5, 4, 16.4, -.4, 0); parked(-9, -17.7, .03, 0, 1); hang("care", before, off=(-2, 5.2, .02)); say("pharmacy")
 
     # ---------- The shop: full shelves of labelled goods, a counter, a lit fridge, sacks and crates by the door.
     before = set(s.objects); rnd = random.Random(8); oak, stone, white, black = C["oak"], C["stone"], C["white"], C["black"]; pl = lambda n, c: C["plastic"]("g" + n, c, .4)
@@ -76,7 +76,7 @@ def build(M, PLACE):
                             if rnd.random() < .95: q = put_(x + wide[kind] / 2, row + rnd.uniform(-.008, .008)); one(kind, *q, .16 + z, math.degrees(turn) + rnd.uniform(-4, 4))
                         x += wide[kind]
                     x += .03
-    LEV = [.12, .5, .88, 1.26, 1.64, 2.02]; shelves(-5.75, 7.3, 0, 10, LEV); shelves(-5.72, 1.3, math.pi / 2, 5, LEV); shelves(5.72, 7.05, -math.pi / 2, 5, LEV)
+    LEV = [.12, .5, .88, 1.26, 1.64, 2.02]; shelves(-5.75, 7.3, 0, 10, LEV); shelves(-5.3, 1.3, math.pi / 2, 5, LEV); shelves(5.3, 7.05, -math.pi / 2, 5, LEV)
     B(Z, -6, -1.6, -.3, 6, 8, .16, N["conc"]); B(Z, -6, 7.8, .16, 6, 8, 3.5, N["wall"]); B(Z, -6, 0, 3.2, 6, 8, 3.34, C["plaster"])
     for x in (-6, 5.75): B(Z, x, 0, .16, x + .25, 8, 3.5, N["wall"])
     forest = mat("forest", (.008, .06, .03), .38, 0, Coat_Weight=.3); B(Z, -6.1, -.16, 3.12, 6.1, .1, 4.3, forest); words("Asafo Provisions", (.2, -.2, 3.72), .66, lit("shopsign", (1, .9, .72), 3.4)); B(Z, -6.3, -1.5, 3.04, 6.3, -.1, 3.12, black)
@@ -103,19 +103,19 @@ def build(M, PLACE):
                 for j in range(2 if k < n_ - 1 else 4): one(drinks[(k + n_) % 4], x - .19 + i * .076, y - .11 + j * .075, z + .01)
     for x in (-3.6, 0, 3.6):
         for y in (1.7, 5): B(Z, x - .6, y - .05, 3.15, x + .6, y + .05, 3.19, lit("tube", (1, .92, .78), 9)); lamp((x, y, 3.1), 60, (1, .86, .66), 1.1)
-    above(13, 9, 2, 3.36, 0, 4.4, 31); next_door("shop", 14, 9.5, 3, -14.2, 4.2, 1); next_door("shop", 11, 7.5, 4, 13.2, 3.4, 2); next_door("block", 14, 9.5, 3, -30, 5, 0)
+    above(13, 9, 2, 3.36, 0, 4.4, 31); next_door("block", 14, 9.5, 3, -14.2, 4.2, 1); next_door("shop", 11, 7.5, 4, 13.2, 3.4, 2); next_door("block", 14, 9.5, 3, -30, 5, 0)
     ground(-38, -5.6, 22, -.4, .1, M["pave"]); parked(-12.5, -9.8, .05, 0, 0); parked(10.5, -9.8, .05, 0, 1); hang("shop", before); say("shop")
 
     # ---------- The gate: a walled office yard, a steel gate standing open, a barrier, the guard's cabin.
     before = set(s.objects); k = M["Kit"](21); w0 = 0xd9cfbb
     for x0, x1 in ((-17, -4.6), (4.6, 17)):
-        k.box(PLA, w0, x1 - x0, 2.5, .22, (x0 + x1) / 2, 0, 0, b=.02).box(CON, 0xb5ab9a, x1 - x0 + .06, .09, .36, (x0 + x1) / 2, 2.5, 0, b=.02).box(CON, 0x8a8781, x1 - x0, .35, .27, (x0 + x1) / 2, 0, 0, b=.02)
-        for i in range(int((x1 - x0) / 3) + 1): k.box(PLA, w0, .34, 2.62, .34, x0 + i * (x1 - x0) / int((x1 - x0) / 3), 0, 0, b=.02)
+        k.box(CON, w0, x1 - x0, 2.5, .22, (x0 + x1) / 2, 0, 0, b=.02).box(CON, 0xb5ab9a, x1 - x0 + .06, .09, .36, (x0 + x1) / 2, 2.5, 0, b=.02).box(CON, 0x8a8781, x1 - x0, .35, .27, (x0 + x1) / 2, 0, 0, b=.02)
+        for i in range(int((x1 - x0) / 3) + 1): k.box(CON, w0, .34, 2.62, .34, x0 + i * (x1 - x0) / int((x1 - x0) / 3), 0, 0, b=.02)
     for x in (-4.6, 4.6): k.box(CON, 0x6f6c68, .8, 3.3, .8, x, 0, 0, b=.02).box(CON, 0xb5ab9a, .96, .1, .96, x, 3.3, 0, b=.02).box(LAMP, 0xffffff, .09, 1.3, .03, x, 1.5, .42, b=0)
     k.box(MET, 0x1c1e21, 4.4, .09, .07, -6.9, .16, -.35).box(MET, 0x1c1e21, 4.4, .09, .07, -6.9, 2.2, -.35).box(MET, 0x1c1e21, 4.4, .06, .06, -6.9, 1.2, -.35)
     for i in range(37): k.box(MET, 0x1c1e21, .035, 2.0, .035, -9.05 + i * .12, .2, -.35, b=0)
     # Cabin at x 6..8.6, in front of the wall
-    cx, cz = 7.4, 1.9; k.box(CON, 0x8a8781, 3.0, .18, 2.8, cx, 0, cz, b=.02).box(PLA, 0xe6e4de, 2.6, .85, .1, cx, .18, cz + 1.15, b=.01).box(PLA, 0xe6e4de, 2.6, 2.4, .1, cx, .18, cz - 1.15, b=.01).box(PLA, 0xe6e4de, .1, .85, 2.4, cx - 1.25, .18, cz, b=.01).box(PLA, 0xe6e4de, .1, 2.4, 2.4, cx + 1.25, .18, cz, b=.01).box(CON, 0x55524e, 3.5, .16, 3.4, cx, 2.6, cz + .15, b=.03, floor=True)
+    cx, cz = 7.4, 1.9; k.box(CON, 0x8a8781, 3.0, .18, 2.8, cx, 0, cz, b=.02).box(CON, 0xe6e4de, 2.6, .85, .1, cx, .18, cz + 1.15, b=.01).box(CON, 0xe6e4de, 2.6, 2.4, .1, cx, .18, cz - 1.15, b=.01).box(CON, 0xe6e4de, .1, .85, 2.4, cx - 1.25, .18, cz, b=.01).box(CON, 0xe6e4de, .1, 2.4, 2.4, cx + 1.25, .18, cz, b=.01).box(CON, 0x55524e, 3.5, .16, 3.4, cx, 2.6, cz + .15, b=.03, floor=True)
     for x, z in ((-1.25, 1.15), (0, 1.15), (1.25, 1.15), (-1.25, 0), (-1.25, -1.15)): k.box(MET, 0x26292c, .07, 1.58, .07, cx + x, 1.03, cz + z, b=0)
     k.box(MET, 0x26292c, 2.6, .06, .16, cx, 1.02, cz + 1.17, b=0).box(MET, 0x26292c, .16, .06, 2.4, cx - 1.27, 1.02, cz, b=0).box(WOOD, 0x7a5a40, 2.2, .05, .6, cx, .98, cz + .75, b=.01).box(GLOSS, 0x17181a, .52, .34, .03, cx - .3, 1.06, cz + .6, b=0).box(GLOSS, 0x17181a, .52, .34, .03, cx + .4, 1.06, cz + .6, b=0).box(MET, 0x26292c, .4, 1.05, .4, 4.0, 0, 1.6, b=.02)
     stand(M["solid"]("gatewall", k), 0, 0)
