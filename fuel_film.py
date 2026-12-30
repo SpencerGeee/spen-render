@@ -353,7 +353,7 @@ def hand_to(who, target):
     p = sum(pts, Vector()) / max(1, len(pts)); print("HAND", len(pts), [round(v, 2) for v in p], [round(v, 2) for v in who.location]); assert pts and .6 < p.z < 1.8, "hand not found"; who.location = who.location + Vector((target[0] - p.x, target[1] - p.y, 0)); return p.z
 def pose(k):
     for x, start, speed in PEOPLE: x.strip_time = x.action_frame_start + min(x.action_frame_end - x.action_frame_start, start + k * 20)
-dipper = person("attendant", (STICK, .9, 0), 22, "phone", 60); driver = person("buyer", (7.35, .8, 0), -24, "idle", 10); count = person("keeper", (DX + .3, BY0 + .27, .16), 0, "note", 20); s.frame_set(1); pose(0); HANDZ = hand_to(dipper, (STICK, .02));
+dipper = person("attendant", (STICK, .9, 0), 22, "phone", 60); driver = person("buyer", (7.35, .8, 0), -24, "idle", 10); count = person("keeper", (DX + .3, BY0 + .2, .03), 0, "note", 20); s.frame_set(1); pose(0); HANDZ = hand_to(dipper, (STICK, .02));
 class Counting:
     """The cashier bends to the counter: right hand on the loose notes, left hand flat beside the bundles. Joints are bone heads; bone tails in these files are not to be trusted."""
     def __init__(z, who):
@@ -371,9 +371,9 @@ class Counting:
     def pose(z, k):
         for b in z.arm.pose.bones: b.matrix_basis = z.base[b.name]
         bpy.context.view_layer.update(); X = Vector((1, 0, 0))
-        for n, v in (("Spine", 8), ("Spine1", 10), ("Spine2", 9), ("Neck", 9), ("Head", 17)): z.turn(n, Quaternion(X, R(v)))
+        for n, v in (("Spine", 10), ("Spine1", 12), ("Spine2", 10), ("Neck", 7), ("Head", 12)): z.turn(n, Quaternion(X, R(v)))
         z.turn("Head", Quaternion(Vector((0, 0, 1)), R(-9 + 7 * k)))
-        a = z.reach("R", Vector((DX - .08 + .16 * k, DY + .07, DZ + .075 + .03 * math.sin(math.pi * k))), Vector((-.8, .5, -.2)), Vector((.05, -1, -.42)), -62); b = z.reach("L", Vector((DX + .74, DY + .24, DZ + .06)), Vector((.8, .5, -.2)), Vector((-.1, -1, -.28)), 62); return a, b
+        a = z.reach("R", Vector((DX - .06 + .16 * k, DY + .12, DZ + .085 + .03 * math.sin(math.pi * k))), Vector((-.8, .5, -.2)), Vector((.05, -1, -.42)), -62); b = z.reach("L", Vector((DX + .74, DY + .24, DZ + .06)), Vector((.8, .5, -.2)), Vector((-.1, -1, -.28)), 62); return a, b
 from mathutils import Quaternion
 CASHIER = Counting(count); print("COUNTING miss", [round(v, 3) for v in CASHIER.pose(0)], "wrist", [round(v, 2) for v in CASHIER.at("R Hand")], "head", [round(v, 2) for v in CASHIER.at("Head")])
 face = lamp((DX + .1, BY0 - .55, 2.28), (DX + .3, BY0 + .2, 1.4), .5, 1, (1, .84, .68))
@@ -381,7 +381,7 @@ face = lamp((DX + .1, BY0 - .55, 2.28), (DX + .3, BY0 + .2, 1.4), .5, 1, (1, .84
 SL = HANDZ + .35 - BOT; dry = pbr("weathered_planks", 2.2, "1k", (2.0, 1.6, 1.15)); wet = paint("wet", (.3, .005, .05), .1, Coat_Weight=1); sticks = [box(-.03, -.016, 0, .03, .016, SL, dry, "stick")] + [box(-.0305, -.017, z / 10, .0305 if z % 5 == 0 else .004, -.0155, z / 10 + (.012 if z % 5 == 0 else .006), dark, "tick") for z in range(1, int(SL * 10))]
 WETB = box(-.0312, -.0168, 0, .0312, .0172, 1, wet, "wet"); MARKB = box(-.05, -.03, -.011, .05, .024, .011, lit("wetline", (1, .1, .32), 1.6), "mark"); DIP = group("dip", sticks + [WETB, MARKB], (STICK, .02, BOT + .01))
 
-for q, dy, z, k in ((dipper, 0, 1.86, 1.45), (driver, 0, 1.84, 1.45), (count, -.3, 1.76, 1.9)): o = mesh("tag", [(x, y, z_) for y in (-.03, .03) for x, z_ in ((-.3, .1), (-.07, .1), (0, 0), (.07, .1), (.3, .1), (.3, .3), (-.3, .3))], [tuple(range(7)), tuple(range(7, 14))[::-1]] + [(i, (i + 1) % 7, 7 + (i + 1) % 7, 7 + i) for i in range(7)], tag_m, 0); o.location = q.location + Vector((0, dy, z)); o.scale = (k, 1, k); tags.append(o)
+for q, dy, z, k in ((dipper, 0, 1.86, 1.45), (driver, 0, 1.84, 1.45), (count, -.06, 1.68, 1.55)): o = mesh("tag", [(x, y, z_) for y in (-.03, .03) for x, z_ in ((-.3, .1), (-.07, .1), (0, 0), (.07, .1), (.3, .1), (.3, .3), (-.3, .3))], [tuple(range(7)), tuple(range(7, 14))[::-1]] + [(i, (i + 1) % 7, 7 + (i + 1) % 7, 7 + i) for i in range(7)], tag_m, 0); o.location = q.location + Vector((0, dy, z)); o.scale = (k, 1, k); tags.append(o)
 front = lamp((3.6, -5.5, 4.4), (4.9, 1.0, .2), 2.6, 1, (1, .8, .62))  # evening only: the yard light that shows the three faces
 # ---------- Light: one place's real skies, morning to night. The sun comes from the camera's side, so it reaches into the cut.
 SKIES = [("qwantani_morning_puresky", 204, .62), ("qwantani_noon_puresky", 270, .85), ("qwantani_dusk_1_puresky", 253, .42), ("qwantani_dusk_2_puresky", 247, .12)]
@@ -417,8 +417,8 @@ STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall"), q)) for q
 for q in STOPS:
     if TALL: q["at"], q["aim"], q["lens"] = q["tall"]
     q["at"], q["aim"] = P3(q["at"]), P3(q["aim"])
-VIA = [[(-1, -8.4, .6)], [(-.2, -8, .45)], [(3.2, -4.4, .95)], [(5.0, 1.5, 1.55)], [(4.25, .6, 1.4), (3.9, -2.6, .7)], [(2.0, -6.0, .05)]]
-AIMS = {4: [(4.2, 4.6, 1.1), (3.4, 1.6, .1)]}  # back out of the booth with the pumps in view, and only then look down
+VIA = [[(-1, -8.4, .6)], [(-.2, -8, .45)], [(3.2, -4.4, .95)], [(5.0, 1.5, 1.55)], [(4.9, .8, 1.45), (4.75, -2.8, .75)], [(2.0, -6.0, .05)]]
+AIMS = {4: [(4.95, 4.8, 1.3), (4.3, 1.4, .35)]}  # back out of the booth with the pumps in view, and only then look down
 def flow(x): x = max(0.0, min(1.0, x)); return x * x * x * (x * (x * 6 - 15) + 10)
 def where(f): i, r = divmod(f, LOOP + MOVE); return (i, 0.0, r) if r < LOOP else (i, flow((r - LOOP + 1) / (MOVE + 1)), r - LOOP)
 def bend(P, u):
@@ -432,7 +432,7 @@ def shot(f):
     i, u, r = where(f); A = STOPS[i]
     if not u: at, aim = A["at"], A["aim"]; far = (aim - at).length; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); k = (1 - math.cos(2 * math.pi * r / LOOP)) / 2 * far * .022; return at + right * k + Vector((0, 0, k * .2)), aim, A["lens"], A["stop"], A["ev"], A["hour"], far
     B = STOPS[i + 1]; at = bend([A["at"], *VIA[i], B["at"]], u); va, vb = A["aim"] - A["at"], B["aim"] - B["at"]; far = mix(va.length, vb.length, u); d = va.normalized().slerp(vb.normalized(), u, vb.normalized()) if i in (2, 3) else (bend([A["aim"], *AIMS.get(i, ()), B["aim"]], u) - at).normalized(); q = lambda n: mix(A[n], B[n], u); return at, at + d * far, q("lens"), 1 / mix(1 / A["stop"], 1 / B["stop"], u), q("ev"), q("hour"), far
-cam = camera(30, 4); cam.data.clip_end = 9000; cam.data.clip_start = .03; s.render.motion_blur_shutter = .35; s.render.fps = 24
+cam = camera(30, 4); cam.data.clip_end = 9000; cam.data.clip_start = .03; s.render.motion_blur_shutter = .25; s.render.fps = 24
 def part(u, p, q): return flow((u - p) / (q - p))
 
 def state(f):
