@@ -34,7 +34,7 @@ PEOPLE = []; borrow("farm.py", "def person(", "PEOPLE = []"); borrow("town.py", 
 paint = lambda n, c_, r=.35, **k: mat(n, c_, r, 0, **k)
 def lit(n, c_, p): return mat(n, (0, 0, 0), .5, 0, Emission_Color=(*c_, 1), Emission_Strength=p)
 PINK, YEL, PUR = (.95, .045, .24), (1, .62, .03), (.052, .014, .085)
-plaster, iron, wood = pbr("white_plaster_rough_01", .5, "2k", (1, .95, .86)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("weathered_planks", .8, "2k", (1, .8, .62))
+plaster, iron, wood = pbr("white_plaster_rough_01", .5, "2k", (.92, .97, 1.12)), pbr("corrugated_iron", .45, "2k", (.8, .82, .84), None, .8), pbr("weathered_planks", .8, "2k", (1, .8, .62))
 def nodes(m, *names): return [m.node_tree.nodes.new("ShaderNode" + q) for q in names]
 def ramp(q, *stops):
     e = q.color_ramp.elements
@@ -63,7 +63,9 @@ def ground_cover():
     l.new(geo.outputs["Position"], n2.inputs["Vector"]); n2.inputs["Scale"].default_value = 1.15; n2.inputs["Detail"].default_value = 5; l.new(n2.outputs[0], r2.inputs[0]); ramp(r2, (.6, 0.0), (.68, .85)); l.new(mr.outputs[0], mk.inputs[0]); ramp(mk, (q(1.2), 0.0), (q(2.6), 1.0), (q(4.2), 1.0), (q(5.0), .15), (q(8.4), .8), (q(10), 0.0)); mo.operation = "MULTIPLY"; l.new(r2.outputs[0], mo.inputs[0]); l.new(mk.outputs[0], mo.inputs[1]); times_(m, b.inputs["Base Color"], mo.outputs[0], (.13, .11, .1)); x, = nodes(m, "Mix"); x.data_type = "FLOAT"; l.new(mo.outputs[0], x.inputs[0]); l.new(b.inputs["Roughness"].links[0].from_socket, x.inputs[2]); x.inputs[3].default_value = .16; l.new(x.outputs[0], b.inputs["Roughness"]); return m
 def earth_cut():
     """A dug face: slab, blinding, red laterite with pale mottles, then darker clay. Vertex attribute 'fill' over one half is the sand packed round a tank."""
-    m = pbr("excavated_soil_wall", .3, "2k", None, None, 1.3); l = m.node_tree.links; b = m.node_tree.nodes["Principled BSDF"]; geo, sep, n1, a1, mr, ra, bw, x, n3, r3 = nodes(m, "NewGeometry", "SeparateXYZ", "TexNoise", "Math", "MapRange", "ValToRGB", "RGBToBW", "Mix", "TexNoise", "ValToRGB")
+    m = pbr("excavated_soil_wall", .3, "2k", None, None, .85); l = m.node_tree.links; tc, fl_, cb = nodes(m, "NewGeometry", "SeparateXYZ", "CombineXYZ"); l.new(tc.outputs["Position"], fl_.inputs[0]); l.new(fl_.outputs[0], cb.inputs[0]); l.new(fl_.outputs[2], cb.inputs[1])
+    for q in [q for q in m.node_tree.nodes if q.type == "TEX_IMAGE"]: q.projection = "FLAT"; mp_ = nodes(m, "Mapping")[0]; mp_.inputs["Scale"].default_value = (.3, .3, .3); l.new(cb.outputs[0], mp_.inputs[0]); l.new(mp_.outputs[0], q.inputs[0])
+    b = m.node_tree.nodes["Principled BSDF"]; geo, sep, n1, a1, mr, ra, bw, x, n3, r3 = nodes(m, "NewGeometry", "SeparateXYZ", "TexNoise", "Math", "MapRange", "ValToRGB", "RGBToBW", "Mix", "TexNoise", "ValToRGB")
     l.new(geo.outputs["Position"], sep.inputs[0]); l.new(geo.outputs["Position"], n1.inputs["Vector"]); n1.inputs["Scale"].default_value = .9; n1.inputs["Detail"].default_value = 6; a1.operation = "MULTIPLY_ADD"; l.new(n1.outputs[0], a1.inputs[0]); a1.inputs[1].default_value = 1.1; l.new(sep.outputs[2], a1.inputs[2]); l.new(a1.outputs[0], mr.inputs[0]); mr.inputs[1].default_value = .55; mr.inputs[2].default_value = -5.5
     l.new(mr.outputs[0], ra.inputs[0]); ramp(ra, (.05, (.17, .1, .055)), (.13, (.3, .13, .055)), (.24, (.42, .125, .045)), (.44, (.36, .085, .032)), (.6, (.4, .16, .07)), (.72, (.25, .07, .032)), (.95, (.12, .042, .024)))
     old = b.inputs["Base Color"].links[0].from_socket; l.new(old, bw.inputs[0]); mu, = nodes(m, "Math"); mu.operation = "MULTIPLY"; mu.inputs[1].default_value = 4.6; l.new(bw.outputs[0], mu.inputs[0]); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs[0].default_value = 1; bm, bn, br, by = nodes(m, "Mapping", "TexNoise", "ValToRGB", "Mix"); l.new(geo.outputs["Position"], bm.inputs[0]); bm.inputs["Scale"].default_value = (.22, 1, 4.2); l.new(bm.outputs[0], bn.inputs["Vector"]); bn.inputs["Scale"].default_value = 1.5; bn.inputs["Detail"].default_value = 7; l.new(bn.outputs[0], br.inputs[0]); ramp(br, (.34, (.5, .46, .44)), (.5, (.95, .95, .95)), (.62, (1.35, 1.2, 1.05))); by.data_type = "RGBA"; by.blend_type = "MULTIPLY"; by.inputs[0].default_value = 1; l.new(ra.outputs[0], by.inputs[6]); l.new(br.outputs[0], by.inputs[7]); l.new(by.outputs[2], x.inputs[6]); l.new(mu.outputs[0], x.inputs[7]); l.new(geo.outputs["Position"], n3.inputs["Vector"]); n3.inputs["Scale"].default_value = 3.2; n3.inputs["Detail"].default_value = 8; l.new(n3.outputs[0], r3.inputs[0]); ramp(r3, (.64, 0.0), (.74, .28)); y, = nodes(m, "Mix"); y.data_type = "RGBA"; l.new(r3.outputs[0], y.inputs[0]); l.new(x.outputs[2], y.inputs[6]); y.inputs[7].default_value = (.42, .24, .11, 1)
@@ -113,10 +115,10 @@ def fluid(name, color, density):
     """Clear dyed fuel. Lamps and bounced light pass its skin, so the tank behind is lit without caustics."""
     m = mat(name, (1, 1, 1), .02, 0, Transmission_Weight=1.0, IOR=1.27); n, l = m.node_tree.nodes, m.node_tree.links; v = n.new("ShaderNodeVolumeAbsorption"); v.inputs[0].default_value = (*color, 1); v.inputs[1].default_value = density; l.new(v.outputs[0], n["Material Output"].inputs["Volume"])
     lp, mx, t, x = n.new("ShaderNodeLightPath"), n.new("ShaderNodeMath"), n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeMixShader"); mx.operation = "MAXIMUM"; l.new(lp.outputs["Is Shadow Ray"], mx.inputs[0]); l.new(lp.outputs["Is Diffuse Ray"], mx.inputs[1]); l.new(mx.outputs[0], x.inputs[0]); l.new(n["Principled BSDF"].outputs[0], x.inputs[1]); l.new(t.outputs[0], x.inputs[2]); l.new(x.outputs[0], n["Material Output"].inputs["Surface"]); return m
-petrol, diesel = fluid("petrol", (1, .13, .42), 1.5), fluid("diesel", (1, .66, .06), 1.5)
+petrol, diesel = fluid("petrol", (1, .17, .52), 1.35), fluid("diesel", (1, .66, .06), 1.5)
 def film(name, col):
     """The top of the fuel: tinted, with the light of the tank lying on it."""
-    m = mat(name, (0, 0, 0), .04); n, l = m.node_tree.nodes, m.node_tree.links; tr, gl, fr, mx, lp, x, t = nodes(m, "BsdfTransparent", "BsdfAnisotropic", "Fresnel", "MixShader", "LightPath", "MixShader", "BsdfTransparent"); tr.inputs[0].default_value = (*col, 1); gl.inputs["Roughness"].default_value = .04; fr.inputs[0].default_value = 1.4; mu, = nodes(m, "Math"); mu.operation = "MAXIMUM"
+    m = mat(name, (0, 0, 0), .04); n, l = m.node_tree.nodes, m.node_tree.links; tr, gl, fr, mx, lp, x, t = nodes(m, "BsdfTransparent", "BsdfAnisotropic", "Fresnel", "MixShader", "LightPath", "MixShader", "BsdfTransparent"); tr.inputs[0].default_value = (*col, 1); gl.inputs["Roughness"].default_value = .04; fr.inputs[0].default_value = 1.4; gl.inputs[0].default_value = (1, .62 + col[1] * .3, .72 - (.3 if col[1] > .3 else 0), 1); mu, = nodes(m, "Math"); mu.operation = "MAXIMUM"
     l.new(fr.outputs[0], mx.inputs[0]); l.new(tr.outputs[0], mx.inputs[1]); l.new(gl.outputs[0], mx.inputs[2]); l.new(lp.outputs["Is Shadow Ray"], mu.inputs[0]); l.new(lp.outputs["Is Diffuse Ray"], mu.inputs[1]); l.new(mu.outputs[0], x.inputs[0]); l.new(mx.outputs[0], x.inputs[1]); l.new(t.outputs[0], x.inputs[2]); l.new(x.outputs[0], n["Material Output"].inputs["Surface"]); return m
 FILM = dict(petrol=film("petrolfilm", (.78, .07, .24)), diesel=film("dieselfilm", (.8, .45, .05)))
 NX, NY = 72, 14; FUEL = {}
@@ -319,12 +321,12 @@ def axles(car, n_):
         o.rotation_mode = "XYZ"; M = o.matrix_world.inverted(); q = [M @ m.matrix_world @ Vector(b) for m in o.children_recursive if m.type == "MESH" for b in m.bound_box]
         if not q: print("AXLE EMPTY", o.name); continue
         size = [max(v[i] for v in q) - min(v[i] for v in q) for i in range(3)]; i = size.index(max(size)); d = o.matrix_world.to_3x3() @ Vector([k == i for k in range(3)]); rad = sorted(size)[0] / 2 * o.matrix_world.to_scale()[0]; print("AXLE", o.name, i, round(rad, 3), [round(v, 2) for v in d], tuple(o.rotation_euler)); WHEELS.append((o, i, 1 if d.y > 0 else -1, rad, n_))
-body = next(o for o in TAXI.children_recursive if o.type == "MESH" and any(m and m.name.startswith("paint") for m in o.data.materials)); fender = worn("fender", (.86, .36, .012), .25, .45, .6, 0.0, False, Coat_Weight=.6)
-body.data.materials[0] = worn("taxi", (.72, .7, .65), .25, .45, .6, 0.0, False, Coat_Weight=.6); body.data.materials.append(fender); M = body.matrix_world; print("BODY", [round(v, 2) for q in (0, 6) for v in M @ Vector(body.bound_box[q])])
-for q in body.data.polygons:
-    v = M @ q.center; d = (M.to_3x3() @ q.normal).normalized()
-    if q.material_index == 0 and abs(v.x - CARX) > .98 and v.z < .97 and d.z < .72: q.material_index = len(body.data.materials) - 1
+body = next(o for o in TAXI.children_recursive if o.type == "MESH" and any(m and m.name.startswith("paint") for m in o.data.materials))
+livery = worn("taxi", (.72, .7, .65), .25, .45, .6, 0.0, False, Coat_Weight=.6); body.data.materials[0] = livery; M = body.matrix_world.inverted(); mid, lim, top = M @ Vector((CARX, CARY, 0)), (M.to_3x3() @ Vector((1.04, 0, 0))).length, (M @ Vector((CARX, CARY, .965))).z
+co, sp, su, ab, g1, g2, mu = nodes(livery, "TexCoord", "SeparateXYZ", "Math", "Math", "Math", "Math", "Math"); l = livery.node_tree.links; l.new(co.outputs["Object"], sp.inputs[0]); su.operation, ab.operation, g1.operation, g2.operation, mu.operation = "SUBTRACT", "ABSOLUTE", "GREATER_THAN", "LESS_THAN", "MULTIPLY"
+l.new(sp.outputs[0], su.inputs[0]); su.inputs[1].default_value = mid.x; l.new(su.outputs[0], ab.inputs[0]); l.new(ab.outputs[0], g1.inputs[0]); g1.inputs[1].default_value = lim; l.new(sp.outputs[2], g2.inputs[0]); g2.inputs[1].default_value = top; l.new(g1.outputs[0], mu.inputs[0]); l.new(g2.outputs[0], mu.inputs[1]); times_(livery, livery.node_tree.nodes["Principled BSDF"].inputs["Base Color"], mu.outputs[0], (1.15, .5, .02)); print("LIVERY", [round(v, 2) for v in (*mid, lim, top)])
 axles(TAXI, 1); axles(FARCAR, 2)
+WHEELS = [(q, i, d, min(w_[3] for w_ in WHEELS if w_[4] == n_), n_) for q, i, d, _, n_ in WHEELS]  # one axle carries more than its wheels
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); hit, at_, nr, *_ = s.ray_cast(dg, Vector((CARX + 1.62, CARY - 1.4, .86)), Vector((0, 1, 0))); print("FILLER", hit, tuple(round(v, 2) for v in at_)); at_ = at_ if hit and at_.y < CARY else Vector((CARX + 1.62, CARY - .8, .86))
 port = lathe("port", [(0, -.01), (.05, -.01), (.05, .006), (.085, .006), (.085, 0)], dark, 40); port.location = at_; port.rotation_euler = (R(90), 0, 0); flap = round_box((-.004, -.16, -.08, .004, 0, .08), white, .003); flap.location = at_ + Vector((-.1, -.08, -.08)); GUN = nozzle(); GUN.location = at_ + Vector((.04, -.1, .03)); GUN.rotation_euler = (R(14), 0, R(216)); bpy.context.view_layer.update()
 px = PUMPS[1]; e_ = GUN.matrix_world @ Vector((0, .32, -.066)); b_ = (GUN.matrix_world.to_3x3() @ Vector((0, 1, -.35))).normalized(); PIPE = wire("pumphose", [(px - .3, PY, 2.6), (px - .6, PY - .12, 2.2), (px - .62, 4.5, .8), (px - .3, 3.2, .3), (px - .35, 1.75, .3), tuple(e_ + b_ * .3 + Vector((0, 0, -.22))), tuple(e_ + b_ * .06), tuple(e_)], .017, rubber); CARKIT = group("carkit", [port, flap]); AT = at_
@@ -344,7 +346,8 @@ dipper = person("attendant", (STICK, .9, 0), 22, "phone", 60); driver = person("
 SL = HANDZ + .35 - BOT; dry = pbr("weathered_planks", 2.2, "1k", (2.0, 1.6, 1.15)); wet = paint("wet", (.3, .005, .05), .1, Coat_Weight=1); sticks = [box(-.03, -.016, 0, .03, .016, SL, dry, "stick")] + [box(-.0305, -.017, z / 10, .0305 if z % 5 == 0 else .004, -.0155, z / 10 + (.012 if z % 5 == 0 else .006), dark, "tick") for z in range(1, int(SL * 10))]
 WETB = box(-.0312, -.0168, 0, .0312, .0172, 1, wet, "wet"); MARKB = box(-.05, -.03, -.011, .05, .024, .011, lit("wetline", (1, .1, .32), 1.6), "mark"); DIP = group("dip", sticks + [WETB, MARKB], (STICK, .02, BOT + .01))
 
-for q, dy, z in ((dipper, 0, 1.86), (driver, 0, 1.84), (count, -.62, 1.86)): o = mesh("tag", [(x, y, z_) for y in (-.03, .03) for x, z_ in ((-.3, .1), (-.07, .1), (0, 0), (.07, .1), (.3, .1), (.3, .3), (-.3, .3))], [tuple(range(7)), tuple(range(7, 14))[::-1]] + [(i, (i + 1) % 7, 7 + (i + 1) % 7, 7 + i) for i in range(7)], tag_m, 0); o.location = q.location + Vector((0, dy, z)); o.scale = (1.45, 1, 1.45); tags.append(o)
+for q, dy, z in ((dipper, 0, 1.86), (driver, 0, 1.84), (count, -.86, 2.5)): o = mesh("tag", [(x, y, z_) for y in (-.03, .03) for x, z_ in ((-.3, .1), (-.07, .1), (0, 0), (.07, .1), (.3, .1), (.3, .3), (-.3, .3))], [tuple(range(7)), tuple(range(7, 14))[::-1]] + [(i, (i + 1) % 7, 7 + (i + 1) % 7, 7 + i) for i in range(7)], tag_m, 0); o.location = q.location + Vector((0, dy, z)); o.scale = (1.45, 1, 1.45); tags.append(o)
+front = lamp((3.6, -5.5, 4.4), (4.9, 1.0, .2), 2.6, 1, (1, .8, .62))  # evening only: the yard light that shows the three faces
 # ---------- Light: one place's real skies, morning to night. The sun comes from the camera's side, so it reaches into the cut.
 SKIES = [("qwantani_morning_puresky", 204, .62), ("qwantani_noon_puresky", 270, .85), ("qwantani_dusk_1_puresky", 253, .42), ("qwantani_dusk_2_puresky", 247, .12)]
 w = bpy.data.worlds.new("day"); s.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); out = nt.nodes.new("ShaderNodeOutputWorld"); co = nt.nodes.new("ShaderNodeTexCoord"); last, BG = None, []
@@ -354,7 +357,7 @@ for id_, turn, k in SKIES:
     last = p
 nt.links.new(last, out.inputs[0]); sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); s.collection.objects.link(sun); sun.data.angle = R(.9)
 # hour: 0 morning, 1 noon, 2 late sun, 3 night. from the zenith, round, power, colour
-SUN = [(0, 79, -86, 6.5, (1, .58, .28)), (.5, 71, -66, 6, (1, .72, .44)), (1, 38, -24, 4.8, (1, .95, .87)), (1.6, 60, 34, 4.4, (1, .8, .55)), (2, 77, 62, 5.5, (1, .5, .21)), (2.5, 86, 55, .6, (1, .42, .2)), (3, 90, 58, 0, (1, .4, .2))]
+SUN = [(0, 78, -78, 6.2, (1, .58, .28)), (.5, 71, -66, 6, (1, .72, .44)), (1, 38, -24, 4.8, (1, .95, .87)), (1.6, 60, 34, 4.4, (1, .8, .55)), (2, 77, 62, 5.5, (1, .5, .21)), (2.5, 86, 55, .6, (1, .42, .2)), (3, 90, 58, 0, (1, .4, .2))]
 AIR = [(0, .55, (.52, .33, .26)), (1, .2, (.66, .74, .86)), (2, .4, (.6, .4, .28)), (2.6, .6, (.2, .15, .19)), (3, .7, (.035, .04, .075))]
 def haze_by(h):
     for p, q in zip(AIR, AIR[1:]):
@@ -373,7 +376,7 @@ STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall"), q)) for q
     ((.5, -6.4, .4), (2.5, 0, -.62), 26, 4, .1, .25, ((1.5, -6.0, .45), (2.6, 0, -.6), 28)),                      # the morning dip
     ((-.8, -9.2, .55), (3.4, 0, -.05), 27, 8, .0, .8, ((2.0, -9.4, .7), (3.7, 0, .0), 28)),                       # the truck
     ((CARX + .75, .02, 1.3), (CARX + 1.72, 2.0, .98), 27, 2.8, .1, 1.15, ((CARX + .95, -.35, 1.4), (CARX + 1.8, 2.0, 1.0), 27)),  # the nozzle
-    ((DX - .3, DY - 1.75, 1.5), (DX + .2, DY + .3, 1.2), 26, 4, .35, 1.95, ((DX + .1, DY - 1.55, 1.8), (DX + .26, DY + .02, 1.08), 28)),  # the money
+    ((DX - .2, DY - 1.5, 1.56), (DX + .24, DY + .25, 1.12), 26, 4, .35, 1.95, ((DX + .1, DY - 1.55, 1.8), (DX + .26, DY + .02, 1.08), 28)),  # the money
     ((.9, -3.8, -1.05), (2.45, 0, -1.6), 28, 5.6, .3, 2.0, ((1.7, -4.3, -1.0), (2.7, 0, -1.6), 28)),              # the tank, short
     ((1.7, -7.7, .85), (4.75, 0, .35), 27, 11, .65, 2.9, ((3.8, -8.3, .85), (4.95, 0, .25), 28)))]                      # evening: three gaps
 for q in STOPS:
@@ -436,7 +439,7 @@ def set_frame(f):
     for n_, (b, k) in enumerate(BG): b.inputs[1].default_value = k * ((1 - t) if n_ == j else t if n_ == j + 1 else 0)
     el, az, power, col = by_hour(hour); sun.rotation_euler = (R(el), 0, R(az)); sun.data.energy = power; sun.data.color = col; night = max(0, min(1, (hour - 1.9) / .7))
     for q in CAN: q.data.energy = mix(12, 135, night)
-    warm.data.energy = mix(45, 80, night); thick, tone = haze_by(hour); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick * 2.4; T["em"].inputs["Color"].default_value = (*tone, 1)
+    front.data.energy = mix(0, 95, night); warm.data.energy = mix(45, 80, night); thick, tone = haze_by(hour); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick * 2.4; T["em"].inputs["Color"].default_value = (*tone, 1)
     for d, e in TOWNLAMPS: d.energy = e * night
     for q, e in TOWNEMIT: q.default_value = e * max(.12, night)
     for q, lo, hi in EMIT: q.default_value = mix(lo, hi, night)
