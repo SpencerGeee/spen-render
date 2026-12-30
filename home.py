@@ -15,10 +15,25 @@ def quad(name, pts, m, uv=((0, 0), (1, 0), (1, 1), (0, 1))):
     return o
 
 # ---------- The house. Built when town.py reaches the place where its own gate stood, so no grass grows through the floors.
+def weather(m, amount=1.0):
+    """Dust thrown up along the foot of the wall and thin rain marks under every ledge, by height above the ground."""
+    n, l = m.node_tree.nodes, m.node_tree.links; b = next(q for q in n if q.type == "BSDF_PRINCIPLED"); pos = n.new("ShaderNodeNewGeometry").outputs["Position"]; sep = n.new("ShaderNodeSeparateXYZ"); l.new(pos, sep.inputs[0])
+    def ramp(v, a0, a1, b0=0., b1=1.): q = n.new("ShaderNodeMapRange"); q.interpolation_type = "SMOOTHSTEP"; l.new(v, q.inputs[0]); q.inputs[1].default_value, q.inputs[2].default_value, q.inputs[3].default_value, q.inputs[4].default_value = a0, a1, b0, b1; return q.outputs[0]
+    def do(op, x, y):
+        q = n.new("ShaderNodeMath"); q.operation = op
+        for k, v in enumerate((x, y)):
+            if isinstance(v, (int, float)): q.inputs[k].default_value = v
+            else: l.new(v, q.inputs[k])
+        return q.outputs[0]
+    def noise(size, detail): v = n.new("ShaderNodeVectorMath"); v.operation = "MULTIPLY"; l.new(pos, v.inputs[0]); v.inputs[1].default_value = size; q = n.new("ShaderNodeTexNoise"); l.new(v.outputs[0], q.inputs["Vector"]); q.inputs["Scale"].default_value = 1; q.inputs["Detail"].default_value = detail; return q.outputs[0]
+    z = sep.outputs[2]; g = HO.z; foot = do("MULTIPLY", ramp(z, g + .05, g + .95, 1., 0.), ramp(noise((1.7, 1.7, 2.6), 6), .3, .72)); runs = ramp(noise((7.5, 7.5, .35), 4), .5, .78); under = 0.
+    for top, deep in ((2.31, .75), (3.21, .9), (6.41, 1.1)): under = do("MAXIMUM", under, do("MULTIPLY", ramp(z, g + top - deep, g + top), do("LESS_THAN", z, g + top)))
+    fac = do("MINIMUM", do("ADD", do("MULTIPLY", foot, .62 * amount), do("MULTIPLY", do("MULTIPLY", under, runs), .34 * amount)), .8); mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; l.new(fac, mx.inputs[0]); mx.inputs[6].default_value = b.inputs["Base Color"].default_value; mx.inputs[7].default_value = (.36, .21, .115, 1); l.new(mx.outputs[2], b.inputs["Base Color"]); return m
 def house():
     global HO, B, plaster, orange, brown, steel, paver, lawn, timber, white, dark, L, ROOMS
     B, HO = T["B"], T["GATE"] + Vector((0, 4, 0)); white, dark = T["white"], T["dark"]; L = lambda x, y, z=0: HO + Vector((x, y, z))
     plaster = skin(pbr("white_plaster_02", .5, "2k", None, None, .45), (.8, .7, .55)); band = skin(pbr("white_plaster_rough_01", .5, "2k"), (.36, .07, .022)); paver = pbr("concrete_pavers_02", .38, "2k", (1, .86, .74)); lawn = pbr("sparse_grass", .3, "2k", (.95, 1.5, .5)); timber = pbr("wood_floor_deck", .6, "2k", (1, .62, .4)); floor_ = pbr("terrazzo_tiles", .5, "2k", (1, .96, .9))
+    weather(plaster); weather(band, .9)
     orange = mat("gatepaint", NIGHT, .34, 0, Coat_Weight=.4); brown = mat("cocoa", COCOA, .4); steel = mat("steel", (.32, .33, .35), .32, .9); glass = mat("pane", (.92, .96, .96), .02, 0, Transmission_Weight=1, IOR=1.1); inner = mat("inner", (.62, .4, .24), .8); cloth_ = mat("curtain", (.8, .74, .62), .9)
     b = lambda *v: B(HO, *v)
     # Ground: a paved drive, lawns either side, a dropped kerb to the road.
@@ -135,7 +150,7 @@ INK = (46, 18, 11)
 PASS = screen("beampass", [(60, 46, "Guest code", "white"), (178, 80, "246 810", INK), (250, 38, "Ama Owusu", INK), (290, 58, "Allow in", "tick"), (470, 32, "GR 2207-24", INK)]); ASK = screen("beamask", [(60, 46, "At the gate", "white"), (180, 50, "Delivery", INK), (235, 34, "for house 24", INK), (280, 60, "Allow", "tick"), (470, 46, "Refuse", INK)])
 who(0, "guard", 1.7, -1.5, -24, "idle", 30, color=DAY)
 g1 = who(1, "guard", -2.0, -3.0, 90, "phone", 120, color=DAY); phone(g1, PASS, 1.25)
-rider = who(2, "attendant", -.9, -4.4, 86, "phone", 40); texting = PEOPLE[-1][0]; phone(rider, F["scr"].data.materials[0]); owner = who(2, "buyer", 2.7, 7.3, 38, "talk", 110, 3.52); own = PEOPLE[-1][0]  # one skeleton for all the men, so the owner can use the phone clip
+rider = who(2, "attendant", -.9, -4.4, 86, "phone", 40, color=(.95, .42, .012)); texting = PEOPLE[-1][0]; phone(rider, F["scr"].data.materials[0]); owner = who(2, "buyer", 2.7, 7.3, 38, "talk", 110, 3.52); own = PEOPLE[-1][0]  # one skeleton for all the men, so the owner can use the phone clip
 own.action = texting.action; own.action_slot = texting.action.slots[0]; own.action_frame_start, own.action_frame_end = texting.action_frame_start, texting.action_frame_end; phone(owner, ASK, 1.2); who(2, "guard", .5, -4.5, -84, "idle", 60, color=DAY)
 who(3, "keeper", -.9, 6.0, -70, "idle", 20); who(3, "buyer", -2.2, 5.6, 62, "talk", 60); who(3, "guard", 2.0, 1.2, 175, "idle", 80, color=DAY)
 STRAY = Vector((6.4, 1.6, .05)); figure = who(4, "attendant", STRAY.x, STRAY.y, -118, "walk", 9, speed=.12, color=(.012, .012, .014))
@@ -192,8 +207,8 @@ i, j = cut(tro, "# ---------- Light. One place's", "# ---------- The camera."); 
 for old, new in (('"qwantani_dawn_puresky", 150', '"qwantani_dawn_puresky", 185'), ('"qwantani_morning_puresky", 205', '"qwantani_morning_puresky", 325'), ("(0, 84, 118,", "(0, 84, 72,"), ("(.6, 80, 112, 1.4", "(.6, 76, 66, 2.6"), ("(2.6, 66, -60, 3,", "(2.6, 71, -24, 4.4,"), ("(3, 84, -74, .5", "(3, 84, -34, .5")): assert old in lit_, old; lit_ = lit_.replace(old, new)
 exec(compile(lit_, "trotro.py", "exec"), globals()); EMIT = [q for q in EMIT if not q[0].node.id_data.name.startswith("Shader")]; keepers = {id(m.node_tree) for m in bpy.data.materials if m.name.startswith("beam")}; EMIT = [(q, e) for q, e in EMIT if id(q.id_data) not in keepers and not any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.startswith("beam"))]
 HOMES = {o.data.name: o.matrix_world.translation - HO for o in s.objects if o.type == "LIGHT"}; STAY = T["STN"] - HO
-def asleep(p): return .02 if (p - STAY).length < 26 or p.x > 14 and abs(p.y) < 40 else .05 if p.y > 10 and abs(p.x) < 8 else .3 if p.y > 7 and abs(p.x) < 8 else 1
-bpy.context.view_layer.update(); LAMPS = [(d, e, asleep(HOMES[d.name])) for d, e in LAMPS]; EMIT = [(q, e, .03 if any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.split(".")[0] in ("can", "fascia", "num")) else 1) for q, e in EMIT]
+def asleep(p): return .004 if (p - STAY).length < 26 or p.x > 14 and abs(p.y) < 40 else .05 if p.y > 10 and abs(p.x) < 8 else .3 if p.y > 7 and abs(p.x) < 8 else 1
+bpy.context.view_layer.update(); LAMPS = [(d, e, asleep(HOMES[d.name])) for d, e in LAMPS]; EMIT = [(q, e, .002 if any(q.id_data == m.node_tree for m in bpy.data.materials if m.name.split(".")[0] in ("can", "fascia", "num", "pn")) else 1) for q, e in EMIT]
 for k in (0, 1, 3):  # more colour in the first and last light
     b = BG[k][0]; w_ = b.id_data; src = b.inputs[0].links[0].from_socket; hs = w_.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.75; w_.links.new(src, hs.inputs["Color"]); w_.links.new(hs.outputs[0], b.inputs[0])
 s.cycles.diffuse_bounces = 3; sun.data.angle = R(.9)
@@ -215,9 +230,9 @@ STOPS = [
     S_(L(4.9, 8.55, 5.35), L(-.95, 1.9, 3.1), 25, 6, -.1, 2.0, (L(4.3, 8.5, 5.3), L(1.2, 2.6, 3.5), 27)),                # the owner lets a delivery in
     S_(L(-6.35, 1.35, 2.6), L(1.6, 7.6, 2.45), 29, 6, .45, 2.62, (L(-6.1, 1.3, 2.55), L(-2.0, 4.9, 2.45), 31)),      # evening, and a camera that watches it
     S_(EYE4, L(4.8, 1.8, 1.2), 36, 12, 1.2, 4.0, (EYE4 + Vector((2.2, -.4, .2)), L(6.2, 1.7, 1.2), 52)),             # 02:00, movement
-    S_(L(8.7, 5.3, 1.62), L(7.85, 1.3, 1.3), 33, 4.5, 1.25, 4.0, (L(8.3, 5.5, 1.6), L(7.75, 1.4, 1.35), 36)),         # the torch
-    S_(L(8.8, -10.6, 8.6), L(-.6, 5, 1.5), 25, 12, .55, 5.72, (L(5.8, -10.0, 8.2), L(.3, 5.5, 1.8), 31))]             # and a quiet morning
-VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(8.5, 4.3, 4.4), L(9.2, -4.5, 7.8)]]
+    S_(L(9.35, 4.95, 1.62), L(7.62, 1.2, 1.3), 33, 4.5, 1.25, 4.0, (L(8.95, 5.0, 1.6), L(7.6, 1.3, 1.22), 45)),     # the torch
+    S_(L(14.2, -6.2, 8.6), L(.6, 5.6, 1.5), 25, 12, .55, 5.72, (L(11.8, -6.4, 8.0), L(.9, 5.0, 1.9), 30))]           # and a quiet morning
+VIA = [[L(-4.6, -8, 1.9)], [L(-4.6, -2.6, 4.4), L(-3.0, 1.4, 6.6), L(2.6, 3.6, 6.4)], [L(2.0, 4.4, 5.6), L(-3.2, 3.0, 4.4)], [L(-8.0, 3.2, 4.0)], [L(-5, 4.6, 5.6), L(3.0, 5.0, 4.4)], [L(10.4, 3.4, 4.6), L(12.8, -1.6, 7.3)]]
 LIFT = {1: (20, 30), 5: (12, 26)}  # degrees the view rises to the skyline halfway, so people change places out of sight
 def turning(va, vb, x, lift):
     """Heading and tilt turn on their own, so the view never tips over or spins. x is the time through the move; the turn runs at an even pace with soft ends."""
