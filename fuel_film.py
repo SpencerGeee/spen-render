@@ -156,7 +156,7 @@ def fill_(x, z):
 ST, X0, X1, Z1 = .04, -9.9, 23.1, -7.7; nx, nz = round((X1 - X0) / ST), round(-Z1 / ST); v, f, ms, fl = [], [], [], []
 for j in range(nz + 1):
     for i in range(nx + 1):
-        x, z = X0 + i * ST, -j * ST; q = fill_(x, z); p = Vector((x, 0, z)); near_ = any(t - .14 < x < t + LEN + .14 and BOT - .14 < z < AX + RAD + .14 for t in TX); y = 0 if near_ or z > -.2 else (.05 * noise.noise(p * 1.1) + .035 * noise.noise(p * 4)) * (.35 if q > .5 else 1) + .03; v.append((x, y + .012, z)); fl.append(q)
+        x, z = X0 + i * ST, -j * ST; q = fill_(x, z); p = Vector((x, 0, z)); away = min(max(t - .1 - x, x - t - LEN - .1, BOT - .1 - z, z - AX - RAD - .1) for t in TX); y = ease(min(away / .3, (-.2 - z) / .12)) * ((.05 * noise.noise(p * 1.1) + .035 * noise.noise(p * 4)) * (1 - .65 * q) + .03); v.append((x, y + .012, z)); fl.append(q)
 for j in range(nz):
     for i in range(nx):
         x, z = X0 + (i + .5) * ST, -(j + .5) * ST
@@ -375,14 +375,15 @@ STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall"), q)) for q
     ((-1.9, -10.2, .75), (3.9, 0, .55), 28, 11, .1, 0, ((1.6, -9.6, .8), (3.3, 0, .55), 28)),                     # the station, sliced
     ((.5, -6.4, .4), (2.5, 0, -.62), 26, 4, .1, .25, ((1.5, -6.0, .45), (2.6, 0, -.6), 28)),                      # the morning dip
     ((-.8, -9.2, .55), (3.4, 0, -.05), 27, 8, .0, .8, ((2.0, -9.4, .7), (3.7, 0, .0), 28)),                       # the truck
-    ((CARX + .75, .02, 1.3), (CARX + 1.72, 2.0, .98), 27, 2.8, .1, 1.15, ((CARX + .95, -.35, 1.4), (CARX + 1.8, 2.0, 1.0), 27)),  # the nozzle
-    ((DX - .2, DY - 1.5, 1.56), (DX + .24, DY + .25, 1.12), 26, 4, .35, 1.95, ((DX + .1, DY - 1.55, 1.8), (DX + .26, DY + .02, 1.08), 28)),  # the money
+    ((CARX + .75, .02, 1.3), (CARX + 1.72, 2.0, .98), 27, 2.8, .1, 1.15, ((CARX + .95, -.3, 1.08), (CARX + 1.75, 2.0, .84), 27)),  # the nozzle
+    ((DX - .2, DY - 1.5, 1.56), (DX + .24, DY + .25, 1.16), 26, 4, .35, 1.95, ((DX + .1, DY - 1.55, 1.8), (DX + .26, DY + .02, 1.08), 28)),  # the money
     ((.9, -3.8, -1.05), (2.45, 0, -1.6), 28, 5.6, .3, 2.0, ((1.7, -4.3, -1.0), (2.7, 0, -1.6), 28)),              # the tank, short
-    ((1.7, -7.7, .85), (4.75, 0, .35), 27, 11, .65, 2.9, ((3.8, -8.3, .85), (4.95, 0, .25), 28)))]                      # evening: three gaps
+    ((1.7, -7.7, .85), (4.75, 0, .35), 27, 11, .65, 2.9, ((3.6, -8.9, .85), (4.6, 0, .25), 28)))]                      # evening: three gaps
 for q in STOPS:
     if TALL: q["at"], q["aim"], q["lens"] = q["tall"]
     q["at"], q["aim"] = P3(q["at"]), P3(q["aim"])
-VIA = [[(-1, -8.4, .6)], [(-.2, -8, .45)], [(3.2, -4.4, .95)], [(5.0, 1.5, 1.55)], [(3.9, 1.2, 1.5), (3.0, -1.6, .7)], [(.6, -6.4, .1)]]
+VIA = [[(-1, -8.4, .6)], [(-.2, -8, .45)], [(3.2, -4.4, .95)], [(5.0, 1.5, 1.55)], [(3.95, 1.0, 1.35), (3.0, -2.2, .75)], [(.6, -6.4, .1)]]
+AIMS = {4: [(3.6, 3.2, 1.05), (2.9, .4, -.1)]}  # back out of the booth with the pumps in view, and only then look down
 def flow(x): x = max(0.0, min(1.0, x)); return x * x * x * (x * (x * 6 - 15) + 10)
 def where(f): i, r = divmod(f, LOOP + MOVE); return (i, 0.0, r) if r < LOOP else (i, flow((r - LOOP + 1) / (MOVE + 1)), r - LOOP)
 def bend(P, u):
@@ -395,7 +396,7 @@ def shot(f):
     """Camera at a frame. A rest drifts out and back the same way, so its second half is its first half backwards and need not be rendered."""
     i, u, r = where(f); A = STOPS[i]
     if not u: at, aim = A["at"], A["aim"]; far = (aim - at).length; right = (aim - at).cross(Vector((0, 0, 1))).normalized(); k = (1 - math.cos(2 * math.pi * r / LOOP)) / 2 * far * .022; return at + right * k + Vector((0, 0, k * .2)), aim, A["lens"], A["stop"], A["ev"], A["hour"], far
-    B = STOPS[i + 1]; at = bend([A["at"], *VIA[i], B["at"]], u); va, vb = A["aim"] - A["at"], B["aim"] - B["at"]; far = mix(va.length, vb.length, u); d = va.normalized().slerp(vb.normalized(), u, vb.normalized()) if i in (2, 3) else (A["aim"].lerp(B["aim"], u) - at).normalized(); q = lambda n: mix(A[n], B[n], u); return at, at + d * far, q("lens"), 1 / mix(1 / A["stop"], 1 / B["stop"], u), q("ev"), q("hour"), far
+    B = STOPS[i + 1]; at = bend([A["at"], *VIA[i], B["at"]], u); va, vb = A["aim"] - A["at"], B["aim"] - B["at"]; far = mix(va.length, vb.length, u); d = va.normalized().slerp(vb.normalized(), u, vb.normalized()) if i in (2, 3) else (bend([A["aim"], *AIMS.get(i, ()), B["aim"]], u) - at).normalized(); q = lambda n: mix(A[n], B[n], u); return at, at + d * far, q("lens"), 1 / mix(1 / A["stop"], 1 / B["stop"], u), q("ev"), q("hour"), far
 cam = camera(30, 4); cam.data.clip_end = 9000; cam.data.clip_start = .03; s.render.motion_blur_shutter = .35; s.render.fps = 24
 def part(u, p, q): return flow((u - p) / (q - p))
 
@@ -439,7 +440,7 @@ def set_frame(f):
     for n_, (b, k) in enumerate(BG): b.inputs[1].default_value = k * ((1 - t) if n_ == j else t if n_ == j + 1 else 0)
     el, az, power, col = by_hour(hour); sun.rotation_euler = (R(el), 0, R(az)); sun.data.energy = power; sun.data.color = col; night = max(0, min(1, (hour - 1.9) / .7))
     for q in CAN: q.data.energy = mix(12, 135, night)
-    front.data.energy = mix(0, 95, night); warm.data.energy = mix(45, 80, night); thick, tone = haze_by(hour); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick * 2.4; T["em"].inputs["Color"].default_value = (*tone, 1)
+    front.data.energy = mix(0, 420, night); warm.data.energy = mix(45, 80, night); thick, tone = haze_by(hour); T["haze"].inputs[1].default_value = T["m1"].inputs[1].default_value = T["THICK"] * thick * 2.4; T["em"].inputs["Color"].default_value = (*tone, 1)
     for d, e in TOWNLAMPS: d.energy = e * night
     for q, e in TOWNEMIT: q.default_value = e * max(.12, night)
     for q, lo, hi in EMIT: q.default_value = mix(lo, hi, night)
