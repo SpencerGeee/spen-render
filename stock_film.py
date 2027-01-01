@@ -43,11 +43,11 @@ CL, CW, CH = .40, .30, .27
 def shell(m):
     L_, W_, t = CL / 2, CW / 2, .011; P = [box(-L_ + .01, -W_ + .01, 0, L_ - .01, W_ - .01, .01, m)]
     for y in (-1, 1):
-        f = lambda x0, z0, x1, z1, d=0: P.append(box(x0, min(y * W_, y * (W_ - t)) - (d if y < 0 else 0), z0, x1, max(y * W_, y * (W_ - t)) + (d if y > 0 else 0), z1, m))
+        f = lambda x0, z0, x1, z1, d=0: P.append(box(max(x0, .002 - L_), min(y * W_, y * (W_ - t)) - (d if y < 0 else 0), z0, min(x1, L_ - .002), max(y * W_, y * (W_ - t)) + (d if y > 0 else 0), z1, m))
         f(-L_, .0, L_, .1); f(-L_, .2, L_, CH); f(-L_, .1, -L_ + .035, .2); f(L_ - .035, .1, L_, .2); f(-L_, .0, L_, .012, .003); f(-L_, CH - .016, L_, CH, .004); f(-L_, .094, L_, .1, .002)
         for k in range(1, 6): x = -L_ + CL * k / 6; f(x - .009, .1, x + .009, .2)
     for x in (-1, 1):
-        f = lambda y0, z0, y1, z1, d=0: P.append(box(min(x * L_, x * (L_ - t)) - (d if x < 0 else 0), y0, z0, max(x * L_, x * (L_ - t)) + (d if x > 0 else 0), y1, z1, m))
+        f = lambda y0, z0, y1, z1, d=0: P.append(box(min(x * L_, x * (L_ - t)) - (d if x < 0 else 0), max(y0, .002 - W_), z0, max(x * L_, x * (L_ - t)) + (d if x > 0 else 0), min(y1, W_ - .002), z1, m))
         f(-W_, 0, W_, .1); f(-W_, .1, -W_ + .05, .2); f(W_ - .05, .1, W_, .2); f(-.012, .1, .012, .2); f(-W_, .2, -.06, CH); f(.06, .2, W_, CH); f(-.06, .245, .06, CH); f(-W_, CH - .016, W_, CH, .004)
     for k in range(1, 6): x = -L_ + CL * k / 6; P.append(box(x - .002, -W_ + .01, .01, x + .002, W_ - .01, .16, m))
     for k in range(1, 4): y = -W_ + CW * k / 4; P.append(box(-L_ + .01, y - .002, .01, L_ - .01, y + .002, .16, m))
@@ -333,7 +333,7 @@ miss_m, MISS, MISSE = stripes("missing", (.75, .02, .012), 11); gx, gy, gz = spo
 
 # ---------- The shop on the lane.
 SX, SX1, SY0, SY1 = -21.0, -17.3, 5.4, 10.8; kiosk, trim = worn("kiosk", (.5, .46, .3), .5, .6, .9), leaf
-box(SX - 1.0, SY0 - .2, -.1, SX1, SY1 + .2, .1, block, "step"); box(SX1 - .1, SY0, .1, SX1, SY1, 2.9, plaster); [box(SX, y, .1, SX1, y + .1, 2.9, plaster) for y in (SY0, SY1 - .1)]; box(SX, SY0 + .1, .1, SX + .1, SY0 + .7, 2.9, kiosk); box(SX, SY1 - 1.3, .1, SX + .1, SY1 - .1, 2.9, kiosk); box(SX, SY0 + .7, .1, SX + .1, SY1 - 1.3, .95, leaf); box(SX, SY0 + .7, 2.3, SX + .1, SY1 - 1.3, 2.9, kiosk)
+box(SX - 1.4, SY0 - .2, -.1, SX1, SY1 + .2, .1, block, "step"); box(SX1 - .1, SY0, .1, SX1, SY1, 2.9, plaster); [box(SX, y, .1, SX1, y + .1, 2.9, plaster) for y in (SY0, SY1 - .1)]; box(SX, SY0 + .1, .1, SX + .1, SY0 + .7, 2.9, kiosk); box(SX, SY1 - 1.3, .1, SX + .1, SY1 - .1, 2.9, kiosk); box(SX, SY0 + .7, .1, SX + .1, SY1 - 1.3, .95, leaf); box(SX, SY0 + .7, 2.3, SX + .1, SY1 - 1.3, 2.9, kiosk)
 CY0, CY1, CTZ = SY0 + .7, SY1 - 1.3, 1.0; round_box((SX - .35, CY0 - .05, CTZ - .05, SX + .45, CY1 + .05, CTZ), plank, .012, "counter"); box(SX - .06, SY0 - .1, 2.6, SX - .01, SY1 + .1, 3.25, brand, "signboard"); words("Maame Esi Provisions", (SX - .065, (SY0 + SY1) / 2, 2.93), .42, paint("shopsign", (.9, .86, .68), .4, Emission_Color=(1, .93, .75, 1), Emission_Strength=.2), -90, .004)
 mesh("shoproof", [(SX - .1, SY0 - .3, 3.25), (SX - .1, SY1 + .3, 3.25), (SX1 + .2, SY1 + .3, 2.9), (SX1 + .2, SY0 - .3, 2.9)], [(0, 1, 2, 3)], roof_m, 0)
 av = [(SX - e * 1.35, SY0 + .3 + k * .1, 2.6 - e * .42 + .02 * (k % 2)) for k in range(49) for e in (0, 1)]; mesh("awning", av, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(48)], clad, 0)
@@ -421,11 +421,11 @@ STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall", "up"), q))
     ((-7.9, -5.6, 1.5), (-1.95, 2.4, 2.65), 24, 8, .25, 0, ((-5.0, -6.6, 1.5), (-1.9, 1.6, 1.5), 28), .07),             # the lorry at the door
     ((1.5, 1.2, 1.55), (4.5, -1.5, 1.02), 27, 5.6, .5, .3, ((1.35, 1.5, 1.6), (4.1, -1.5, 1.1), 27), -.13),             # counted in against the order
     ((8.0, -2.1, 1.5), (11.3, .25, 1.25), 27, 5.6, .5, .5, ((8.7, -2.3, 1.45), (11.15, .4, 1.4), 27), -.12),              # in its place
-    ((-6.2, -3.2, 1.55), (-1.7, 1.75, 1.25), 27, 8, .1, .7, ((-4.9, -3.9, 1.55), (-1.15, 1.6, 1.25), 28), -.13),           # out on the van
+    ((-6.2, -3.2, 1.55), (-1.7, 1.75, 1.25), 27, 8, .1, .7, ((-5.2, -4.35, 1.55), (-.82, 1.38, 1.25), 28), -.13),           # out on the van
     ((-26.2, 2.2, 1.6), (-21.9, 7.35, 1.35), 27, 8, .2, 1.1, ((-26.0, 2.6, 1.6), (-21.7, 7.7, 1.35), 27), -.12),          # sold
     ((-5.3, -4.9, 1.55), (-5.9, 3, 1.35), 27, 8, .45, 1.95, ((-7.4, -4.6, 1.6), (-6.0, 3, 1.35), 28), -.12),             # the empties come home
-    ((-10.9, .9, 1.75), (-7.05, 3.15, 1.25), 27, 5.6, .6, 2.35, ((-11.1, .8, 1.75), (-7.1, 2.95, 1.2), 27), -.13),    # counted in by somebody else
-    ((1.72, -5.72, 1.52), (3.25, -5.42, .95), 27, 4, .3, 2.9, ((1.7, -5.55, 1.62), (3.25, -5.42, .95), 27), -.12))]         # the day agrees
+    ((-10.9, .9, 1.75), (-7.05, 3.15, 1.25), 27, 5.6, .6, 2.35, ((-11.8, .45, 1.75), (-7.05, 2.95, 1.2), 27), -.13),    # counted in by somebody else
+    ((1.72, -5.72, 1.52), (3.25, -5.42, .95), 27, 4, .3, 2.9, ((1.5, -5.57, 1.66), (3.25, -5.42, .95), 27), -.12))]         # the day agrees
 for q in STOPS:
     if TALL: q["at"], q["aim"], q["lens"] = q["tall"]
     q["at"], q["aim"] = Vector(q["at"]), Vector(q["aim"])
