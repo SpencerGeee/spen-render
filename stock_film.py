@@ -369,7 +369,7 @@ for i, (y, l_) in enumerate(((9.95, 0), (9.95, 1), (9.95, 2), (10.4, 0), (10.4, 
 # ---------- The office at the front of the warehouse: a desk, a laptop, the day book, the crate.
 PX1, PY0, PY1 = 4.3, WY0, -4.1; wallm = paint("office", (.6, .62, .52), .75); wallg = paint("officeg", (.05, .14, .07), .6)
 def part_(x0, y0, x1, y1, z0, z1): box(x0, y0, max(z0, .95) if z0 else .95, x1, y1, z1, wallm); z0 or box(x0, y0, .012, x1, y1, .95, wallg)
-part_(.14, PY1 - .1, PX1, PY1, 0, 2.8); part_(PX1 - .1, PY0, PX1, -7.1, 0, 2.8); part_(PX1 - .1, -4.55, PX1, PY1, 0, 2.8); box(PX1 - .1, -7.1, .012, PX1, -4.55, .95, wallg); box(PX1 - .1, -7.1, .95, PX1, -4.55, 1.16, wallm); box(PX1 - .1, -7.1, 2.25, PX1, -4.55, 2.8, wallm); box(.14, PY0 + .1, .012, PX1, PY0 + .18, 2.8, wallm); box(.1, PY0, 2.8, PX1, PY1, 2.86, wallm)
+part_(.14, PY1 - .1, PX1, PY1, 0, 2.8); part_(PX1 - .1, PY0, PX1, -7.1, 0, 2.8); part_(PX1 - .1, -4.55, PX1 - .002, PY1 - .1, 0, 2.8); box(PX1 - .1, -7.1, .012, PX1, -4.55, .95, wallg); box(PX1 - .1, -7.1, .95, PX1, -4.55, 1.16, wallm); box(PX1 - .1, -7.1, 2.25, PX1, -4.55, 2.8, wallm); box(.14, PY0 + .1, .012, PX1, PY0 + .18, 2.8, wallm); box(.1, PY0, 2.8, PX1, PY1, 2.86, wallm)
 box(.14, PY0, 1.0, .18, OY0, 2.8, wallm); box(.14, OY1, .012, .18, PY1, 2.8, wallm); box(.14, OY0, 2.2, .18, OY1, 2.8, wallm)
 for y in (-7.1, -5.83, -4.58): box(PX1 - .12, y, 1.16, PX1 + .02, y + .05, 2.25, white)
 for z in (1.13, 2.22): box(PX1 - .14, -7.1, z, PX1 + .04, -4.53, z + .05, white)
@@ -378,7 +378,7 @@ box(-.1, OY0, 2.15, .2, OY1, 2.25, amber); DKX, DKY, DZ = 3.35, -5.75, .78
 round_box((DKX - .45, DKY - 1.15, DZ - .04, DKX + .45, DKY + 1.15, DZ), plank, .008, "desk"); [box(DKX - .42, DKY + y, .012, DKX + .42, DKY + y + .04, DZ - .04, plank) for y in (-1.1, 1.06)]; box(DKX + .3, DKY - 1.1, .3, DKX + .33, DKY + 1.1, DZ - .04, plank)
 OFFL = lamp((2.2, -5.7, 2.7), (2.6, -5.7, .7), .7, 1, (1, .87, .68)); box(1.9, -6.2, 2.77, 2.0, -5.2, 2.8, lit("officetube", (1, .92, .78), 6))
 im = Image.new("RGB", (1640, 1040), (248, 249, 245)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 1640, 130), fill=(22, 41, 28)); d.text((60, 65), "Asafo Wholesale", fill=(237, 240, 232), font=fo(70), anchor="lm", stroke_width=2); d.text((1580, 65), "Close of day", fill=(169, 214, 160), font=fo(60), anchor="rm", stroke_width=1)
-for x, title, rows in ((60, "Malt, crates", (("Came in", f"{IN}", 0), ("Out on the van", f"{OUT}", 0), ("Came back", f"{BACK}", 0), ("Short", "1", 1), ("On the shelf", f"{IN - OUT + BACK}", 2))), (870, "Money, cedis", (("Sold 27 crates", f"{SOLD * PRICE:,}", 0), ("Cash", f"{CASH:,}", 0), ("Phone", f"{MOMO:,}", 0), ("Rep owes", f"{PRICE}", 1), ("Counted", f"{CASH + MOMO:,}", 2)))):
+for x, title, rows in ((60, "Malt, crates", (("Came in", f"{IN}", 0), ("Out on the van", f"{OUT}", 0), ("Came back", f"{BACK}", 0), ("Short", "1", 1), ("On the shelf", f"{IN - OUT + BACK}", 2))), (870, "Money, cedis", (("Sold 27 crates", f"{SOLD * PRICE:,}", 0), ("Cash", f"{CASH:,}", 0), ("Mobile money", f"{MOMO:,}", 0), ("Rep owes", f"{PRICE}", 1), ("Counted", f"{CASH + MOMO:,}", 2)))):
     d.text((x, 196), title, fill=(76, 86, 78), font=fo(56), anchor="lm", stroke_width=1)
     for k, (q, v, hot) in enumerate(rows):
         y = 292 + k * 112; c_ = (169, 44, 30) if hot == 1 else (22, 41, 28); w_ = 3 if hot else 2
@@ -391,11 +391,11 @@ lid = group("lid", [round_box((-.2, 0, 0, .2, .008, .268), alu, .0035), books], 
 im = Image.new("RGB", (1500, 1000), (243, 238, 222)); d = ImageDraw.Draw(im); pen = (28, 42, 110)
 for y in range(150, 960, 74): d.line((40, y, 1460, y), fill=(178, 196, 214), width=3)
 d.line((750, 0, 750, 1000), fill=(196, 188, 168), width=10); d.line((520, 60, 520, 960), fill=(214, 120, 120), width=3); d.line((1230, 60, 1230, 960), fill=(214, 120, 120), width=3)
-for x, x1, rows in ((60, 700, (("Crates", ""), ("In", "80"), ("Van out", "40"), ("Sold", "27"), ("Back", "12"), ("Short", "1"))), (790, 1440, (("Cedis", ""), ("Cash", "3,900"), ("Phone", "2,580"), ("Total", "6,480"), ("Rep owes", "240")))):
+for x, x1, rows in ((60, 700, (("Crates", ""), ("In", "80"), ("Van out", "40"), ("Sold", "27"), ("Back", "12"), ("Short", "1"))), (790, 1440, (("Cedis", ""), ("Cash", "3,900"), ("Mobile", "2,580"), ("Total", "6,480"), ("Rep owes", "240")))):
     for k, (q, v) in enumerate(rows): y = 112 + k * 148; d.text((x, y), q, fill=pen, font=fo(72), anchor="lm", stroke_width=1); d.text((x1, y), v, fill=pen, font=fo(80), anchor="rm", stroke_width=2)
 bk = face("daybook", .42, .28, picture("daybook", im)); bk.rotation_euler = (R(-90), 0, 0); bk.location = (0, -.14, .0165); BOOK = group("book", [round_box((-.215, -.145, 0, .215, .145, .005), brand, .002), box(-.21, -.14, .005, .21, .14, .016, paint("pages", (.75, .72, .62), .9)), bk], (DKX - .1, DKY - .27, DZ)); BOOK.rotation_euler = (0, 0, R(-90 - 7))
-pn = rod("pen", (0, 0, 0), (0, .14, 0), .0045, paint("penblue", (.02, .05, .3), .3)); pn.location = (DKX - .33, DKY - .36, DZ + .021); pn.rotation_euler = (0, 0, R(-62))
-notes(DKX - .28, DKY + .36, DZ, .0048, 84); tp = box(-.014, -.0385, 0, .014, .0385, .005, tape); tp.location = (DKX - .28, DKY + .36, DZ); tp.rotation_euler = (0, 0, R(84))  # 39 hundreds
+pn = rod("pen", (0, 0, 0), (0, .14, 0), .0045, paint("penblue", (.02, .05, .3), .3)); pn.location = (DKX - .3, DKY - .02, DZ + .0045); pn.rotation_euler = (0, 0, R(-8))
+notes(DKX - .28, DKY + .36, DZ, .0048, -96); tp = box(-.014, -.0385, 0, .014, .0385, .005, tape); tp.location = (DKX - .28, DKY + .36, DZ); tp.rotation_euler = (0, 0, R(84))  # 39 hundreds
 crate("oursempty", (DKX + .08, DKY + .74, DZ), 84)
 chair = put(asset("plastic_monobloc_chair_01"), (-.75, -3.6, 0), 60); put(asset("plastic_monobloc_chair_01"), (2.35, -6.9, .012), 120)
 for k in range(9): put(PAL, (-14.6, 7.0, .146 * k), rnd.uniform(-3, 3))
@@ -418,7 +418,7 @@ SUN = [(0, 79, -72, 5.6, (1, .58, .28)), (.5, 70, -60, 6, (1, .74, .46)), (1.1, 
 
 # ---------- The camera. at, aim, lens, f-stop, exposure, hour; tall screens get their own framing.
 STOPS = [dict(zip(("at", "aim", "lens", "stop", "ev", "hour", "tall", "up"), q)) for q in (
-    ((-7.7, -5.6, 1.5), (-1.95, 2.4, 1.6), 27, 8, .25, 0, ((-5.0, -6.6, 1.5), (-1.9, 1.6, 1.5), 28), .07),             # the lorry at the door
+    ((-7.9, -5.6, 1.5), (-1.95, 2.4, 2.65), 24, 8, .25, 0, ((-5.0, -6.6, 1.5), (-1.9, 1.6, 1.5), 28), .07),             # the lorry at the door
     ((1.5, 1.2, 1.55), (4.5, -1.5, 1.02), 27, 5.6, .5, .3, ((1.35, 1.5, 1.6), (4.1, -1.5, 1.1), 27), -.13),             # counted in against the order
     ((8.0, -2.1, 1.5), (11.3, .25, 1.25), 27, 5.6, .5, .5, ((8.7, -2.3, 1.45), (11.15, .4, 1.4), 27), -.12),              # in its place
     ((-6.2, -3.2, 1.55), (-1.7, 1.75, 1.25), 27, 8, .1, .7, ((-4.9, -3.9, 1.55), (-1.15, 1.6, 1.25), 28), -.13),           # out on the van
